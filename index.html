@@ -1,0 +1,239 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Road Alnakhba | رود النخبة للوساطة التجارية</title>
+<meta name="description" content="Road Alnakhba Commercial Brokers: global trade and commercial brokerage in solar energy, hybrid inverters, batteries and storage.">
+<style>
+:root{--navy:#11222c;--navy2:#0b1820;--navy3:#183241;--gold:#c9a24d;--gold2:#e2c276;--ivory:#f6f1e6;--ink:#1a2a35;--muted:#6b7a85}
+*{box-sizing:border-box;margin:0;padding:0}
+html{scroll-behavior:smooth;scroll-padding-top:76px}
+body{font-family:"Segoe UI",Tahoma,"Noto Sans Arabic","Noto Sans",system-ui,-apple-system,sans-serif;color:var(--ink);background:var(--ivory);line-height:1.7;font-size:17px}
+h1,h2,h3{font-family:Georgia,"Times New Roman","Segoe UI",Tahoma,serif;line-height:1.25;letter-spacing:.2px}
+img{max-width:100%;display:block}
+a{color:inherit}
+.wrap{max-width:1140px;margin:0 auto;padding:0 20px}
+/* header */
+header{position:sticky;top:0;z-index:20;background:var(--navy);border-bottom:1px solid rgba(201,162,77,.35)}
+.bar{display:flex;align-items:center;gap:14px;height:68px}
+.brand{display:flex;align-items:center;gap:12px;text-decoration:none;color:#fff;min-width:0}
+.brand img{width:46px;height:46px;border-radius:8px;object-fit:cover;object-position:50% 38%}
+.brand b{font-family:Georgia,serif;color:var(--gold);font-size:18px;letter-spacing:1px;white-space:nowrap}
+nav{margin-inline-start:auto;display:flex;gap:22px}
+nav a{color:#d9e1e6;text-decoration:none;font-size:15px}
+nav a:hover{color:var(--gold2)}
+.lang{margin-inline-start:0;border:1px solid var(--gold);color:var(--gold);background:none;border-radius:20px;padding:6px 14px;font:inherit;font-size:14px;cursor:pointer}
+.lang:hover{background:var(--gold);color:var(--navy)}
+/* hero */
+.hero{background:linear-gradient(180deg,var(--navy) 0%,var(--navy2) 100%);color:#fff;padding:56px 0 0;text-align:center}
+.eyebrow{color:var(--gold);font-size:14px;letter-spacing:3px;text-transform:uppercase;margin-bottom:14px}
+.hero h1{font-size:clamp(30px,6.4vw,56px);max-width:860px;margin:0 auto 18px}
+.hero h1 em{font-style:normal;color:var(--gold2)}
+.hero p.lead{max-width:660px;margin:0 auto 28px;color:#c4d0d8;font-size:18px}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap;margin-bottom:44px}
+.btn{display:inline-block;padding:13px 28px;border-radius:30px;text-decoration:none;font-weight:700;font-size:16px;border:1.5px solid var(--gold);transition:.2s}
+.btn.gold{background:var(--gold);color:var(--navy)}
+.btn.gold:hover{background:var(--gold2)}
+.btn.line{color:var(--gold2)}
+.btn.line:hover{background:rgba(201,162,77,.15)}
+.heroimg{max-width:1140px;margin:0 auto;padding:0 20px}
+.heroimg img{width:100%;height:auto;border-radius:18px 18px 0 0;border:1px solid rgba(201,162,77,.4);border-bottom:0}
+/* sections */
+section{padding:72px 0}
+.title{text-align:center;margin-bottom:40px}
+.title small{display:block;color:var(--gold);letter-spacing:3px;font-size:13px;text-transform:uppercase;margin-bottom:8px;font-weight:700}
+.title h2{font-size:clamp(26px,4.6vw,38px);color:var(--navy)}
+.title h2::after{content:"";display:block;width:56px;height:3px;background:var(--gold);margin:14px auto 0;border-radius:2px}
+.about{display:grid;gap:30px;grid-template-columns:1fr;align-items:center}
+.about p{color:#33444f;margin-bottom:14px}
+.facts{display:grid;gap:14px;grid-template-columns:1fr 1fr}
+.fact{background:#fff;border:1px solid #e7dfcb;border-radius:14px;padding:20px;border-top:3px solid var(--gold)}
+.fact b{display:block;font-family:Georgia,serif;color:var(--navy);font-size:20px;margin-bottom:4px}
+.fact span{color:var(--muted);font-size:15px}
+.cards{display:grid;gap:22px;grid-template-columns:1fr}
+.card{background:#fff;border-radius:16px;overflow:hidden;border:1px solid #e7dfcb;box-shadow:0 6px 20px rgba(17,34,44,.06);transition:.25s}
+.card:hover{transform:translateY(-4px);box-shadow:0 14px 34px rgba(17,34,44,.14)}
+.pic{background-image:url(banner.jpg);background-repeat:no-repeat;aspect-ratio:4/3}
+.card .txt{padding:20px 22px 24px}
+.card h3{color:var(--navy);font-size:21px;margin-bottom:8px}
+.card p{color:#4a5a65;font-size:16px}
+.dark{background:var(--navy);color:#fff}
+.dark .title h2{color:#fff}
+.steps{display:grid;gap:20px;grid-template-columns:1fr;counter-reset:s}
+.step{border:1px solid rgba(201,162,77,.35);border-radius:16px;padding:26px 24px;background:rgba(255,255,255,.03)}
+.step i{font-style:normal;font-family:Georgia,serif;font-size:38px;color:var(--gold);display:block;line-height:1;margin-bottom:10px}
+.step h3{font-size:20px;margin-bottom:6px}
+.step p{color:#b9c6ce;font-size:16px}
+.contact{text-align:center}
+.contact p{max-width:560px;margin:0 auto 26px;color:#3a4a55}
+.chan{display:flex;gap:14px;justify-content:center;flex-wrap:wrap}
+.chan .btn.line{color:var(--navy);border-color:var(--navy)}
+.chan .btn.line:hover{background:var(--navy);color:var(--gold2)}
+.setup{display:none;background:#fff8e1;border:1px dashed #d9b44a;border-radius:12px;padding:14px 18px;max-width:520px;margin:20px auto 0;color:#6b5513;font-size:15px}
+footer{background:var(--navy2);color:#9fb0ba;text-align:center;padding:30px 20px;font-size:14px;border-top:1px solid rgba(201,162,77,.3)}
+footer img{width:64px;height:64px;border-radius:10px;margin:0 auto 12px;object-fit:cover;object-position:50% 38%}
+footer b{color:var(--gold);font-family:Georgia,serif;letter-spacing:1px}
+.wa{position:fixed;inset-inline-end:18px;bottom:18px;z-index:30;display:none;width:56px;height:56px;border-radius:50%;background:#25d366;box-shadow:0 8px 22px rgba(0,0,0,.35);align-items:center;justify-content:center}
+.wa svg{width:30px;height:30px;fill:#fff}
+@media(min-width:700px){.cards{grid-template-columns:1fr 1fr}.steps{grid-template-columns:1fr 1fr}.about{grid-template-columns:1.1fr .9fr}}
+@media(min-width:980px){.cards{grid-template-columns:repeat(3,1fr)}.steps{grid-template-columns:repeat(4,1fr)}section{padding:88px 0}}
+@media(max-width:640px){nav{display:none}.lang{margin-inline-start:auto}.brand b{font-size:16px}body{font-size:16px}}
+</style>
+</head>
+<body>
+<!-- ===== بيانات التواصل: عدّلها هنا فقط / Contact details: edit here only ===== -->
+<script>
+var CONTACT = {
+  whatsapp: "971544083430",   // مثال: 971501234567 (بدون + وبدون أصفار)
+  phone: "+971 54 408 3430",      // مثال: +971 50 123 4567
+  email: "Rwadalnakhba@gmail.com",      // مثال: info@example.com
+  address: {ar:"", en:""}
+};
+</script>
+
+<header><div class="wrap bar">
+  <a class="brand" href="#top"><img src="logo.jpg" alt="Road Alnakhba logo"><b>ROAD ALNAKHBA</b></a>
+  <nav>
+    <a href="#about" data-i="nav_about"></a><a href="#services" data-i="nav_services"></a><a href="#how" data-i="nav_how"></a><a href="#contact" data-i="nav_contact"></a>
+  </nav>
+  <button class="lang" id="lang" type="button">English</button>
+</div></header>
+
+<main id="top">
+<div class="hero">
+  <div class="wrap">
+    <div class="eyebrow" data-i="eyebrow"></div>
+    <h1 data-i="h1"></h1>
+    <p class="lead" data-i="lead"></p>
+    <div class="cta"><a class="btn gold" href="#contact" data-i="cta1"></a><a class="btn line" href="#services" data-i="cta2"></a></div>
+  </div>
+  <div class="heroimg"><img src="banner.jpg" alt="Road Alnakhba: solar energy, hybrid inverters, batteries and international trade" width="1344" height="756"></div>
+</div>
+
+<section id="about"><div class="wrap">
+  <div class="title"><small data-i="about_k"></small><h2 data-i="about_t"></h2></div>
+  <div class="about">
+    <div><p data-i="about_p1"></p><p data-i="about_p2"></p></div>
+    <div class="facts">
+      <div class="fact"><b data-i="f1t"></b><span data-i="f1d"></span></div>
+      <div class="fact"><b data-i="f2t"></b><span data-i="f2d"></span></div>
+      <div class="fact"><b data-i="f3t"></b><span data-i="f3d"></span></div>
+      <div class="fact"><b data-i="f4t"></b><span data-i="f4d"></span></div>
+    </div>
+  </div>
+</div></section>
+
+<section id="services" style="background:#fff"><div class="wrap">
+  <div class="title"><small data-i="srv_k"></small><h2 data-i="srv_t"></h2></div>
+  <div class="cards" id="cards"></div>
+</div></section>
+
+<section id="how" class="dark"><div class="wrap">
+  <div class="title"><small data-i="how_k"></small><h2 data-i="how_t"></h2></div>
+  <div class="steps" id="steps"></div>
+</div></section>
+
+<section id="contact"><div class="wrap contact">
+  <div class="title"><small data-i="con_k"></small><h2 data-i="con_t"></h2></div>
+  <p data-i="con_p"></p>
+  <div class="chan" id="chan"></div>
+  <div class="setup" id="setup"></div>
+</div></section>
+</main>
+
+<footer>
+  <img src="logo.jpg" alt="">
+  <div><b>ROAD ALNAKHBA COMMERCIAL BROKERS L.L.C</b></div>
+  <div data-i="foot1" style="margin-top:4px"></div>
+  <div id="foot2" style="margin-top:8px"></div>
+</footer>
+<a class="wa" id="waFloat" href="#" target="_blank" rel="noopener" aria-label="WhatsApp"><svg viewBox="0 0 32 32"><path d="M16 3C9 3 3.3 8.7 3.3 15.7c0 2.3.6 4.4 1.7 6.3L3 29l7.2-1.9c1.8 1 3.8 1.5 5.8 1.5 7 0 12.7-5.7 12.7-12.7S23 3 16 3zm0 23.2c-1.9 0-3.7-.5-5.2-1.4l-.4-.2-4.3 1.1 1.1-4.2-.3-.4a10.4 10.4 0 1 1 9.1 5.1zm5.7-7.8c-.3-.2-1.9-.9-2.2-1-.3-.1-.5-.2-.7.2-.2.3-.8 1-1 1.2-.2.2-.4.2-.7.1-.3-.2-1.4-.5-2.6-1.6-1-.9-1.6-1.9-1.8-2.3-.2-.3 0-.5.1-.7l.5-.6c.2-.2.2-.3.3-.5.1-.2.1-.4 0-.6l-1-2.3c-.3-.6-.5-.5-.7-.5h-.6c-.2 0-.6.1-.9.4-.3.3-1.2 1.2-1.2 2.9s1.2 3.4 1.4 3.6c.2.2 2.4 3.8 5.9 5.2 3.5 1.4 3.5.9 4.1.9.6-.1 1.9-.8 2.2-1.5.3-.8.3-1.4.2-1.5-.1-.2-.3-.2-.6-.4z"/></svg></a>
+
+<script>
+var T = {
+ar:{
+ nav_about:"من نحن",nav_services:"خدماتنا",nav_how:"آلية العمل",nav_contact:"تواصل معنا",
+ eyebrow:"التجارة العالمية والوساطة التجارية",
+ h1:"شريكك الموثوق في <em>الطاقة الشمسية</em> والتجارة الدولية",
+ lead:"نربط المشترين بالموردين العالميين، ونوفر حلول الطاقة الشمسية والإنفرترات الهجينة والبطاريات وأنظمة التخزين بخبرة تجارية ووساطة احترافية.",
+ cta1:"اطلب عرض سعر",cta2:"استعرض خدماتنا",
+ about_k:"من نحن",about_t:"رود النخبة للوساطة التجارية",
+ about_p1:"رود النخبة شركة وساطة تجارية مقرها دولة الإمارات العربية المتحدة، تعمل في التجارة العالمية والوساطة التجارية، مع تركيز على قطاع الطاقة الشمسية ومنتجاتها.",
+ about_p2:"نساعد عملاءنا على الوصول إلى المنتجات المناسبة من مصادرها، وإتمام الصفقات بوضوح وسرعة وثقة، من الاستفسار الأول حتى التسليم.",
+ f1t:"الطاقة الشمسية",f1d:"ألواح ومنظومات متكاملة",f2t:"الإنفرترات الهجينة",f2d:"تحويل وإدارة الطاقة",f3t:"البطاريات والتخزين",f3d:"حلول تخزين للمنازل والمشاريع",f4t:"التجارة الدولية",f4d:"توريد وشحن بين الأسواق",
+ srv_k:"ما نقدمه",srv_t:"خدماتنا ومنتجاتنا",
+ how_k:"خطوات واضحة",how_t:"كيف نعمل",
+ con_k:"ابدأ الآن",con_t:"تواصل معنا",
+ con_p:"أخبرنا بما تحتاجه من منتجات أو كميات، وسنرد عليك بالتفاصيل وعرض السعر.",
+ foot1:"التجارة العالمية والوساطة التجارية",
+ c_wa:"واتساب",c_call:"اتصل بنا",c_mail:"راسلنا",
+ setup:"أضف رقم الواتساب والبريد في أعلى ملف الصفحة (CONTACT) لتظهر أزرار التواصل هنا.",
+ wamsg:"مرحباً، أود الاستفسار عن منتجاتكم وخدماتكم.",
+ cards:[
+  ["الألواح الشمسية","توريد ألواح الطاقة الشمسية للمشاريع السكنية والتجارية بأحجام وقدرات متنوعة.","0 330 520 390"],
+  ["الإنفرترات الهجينة","إنفرترات هجينة لإدارة الطاقة بين الألواح والبطاريات والشبكة.","510 330 480 360"],
+  ["البطاريات وأنظمة التخزين","بطاريات ليثيوم وبطاريات تقليدية وخزائن تخزين لاستمرار الطاقة وقت الحاجة.","360 440 400 300"],
+  ["التجارة الدولية","تسهيل صفقات الاستيراد والتصدير بين الأسواق العالمية.","860 270 484 363"],
+  ["الوساطة التجارية","نتوسط بين المشتري والمورد للوصول إلى اتفاق واضح يناسب الطرفين.","690 40 640 480"],
+  ["التوريد والتوصيل","تنسيق الطلبيات وتجهيزها وشحنها إلى وجهتها.","940 470 404 283"]],
+ steps:[["1","الاستفسار","تخبرنا بالمنتج والكمية والوجهة."],["2","البحث والاختيار","نرشّح لك الموردين والمنتجات المناسبة."],["3","التفاوض والاتفاق","نتفاوض على الأسعار والشروط ونوثّق الاتفاق."],["4","التنفيذ والتسليم","نتابع الطلب والشحن حتى وصوله إليك."]]
+},
+en:{
+ nav_about:"About",nav_services:"Services",nav_how:"How we work",nav_contact:"Contact",
+ eyebrow:"Global Trade & Commercial Brokerage",
+ h1:"Your trusted partner in <em>solar energy</em> and international trade",
+ lead:"We connect buyers with global suppliers and provide solar energy, hybrid inverters, batteries and storage solutions with professional trading and brokerage expertise.",
+ cta1:"Request a quote",cta2:"Explore our services",
+ about_k:"About us",about_t:"Road Alnakhba Commercial Brokers",
+ about_p1:"Road Alnakhba is a commercial brokerage company based in the United Arab Emirates, working in global trade and commercial brokerage with a focus on the solar energy sector and its products.",
+ about_p2:"We help our clients reach the right products at the source and close deals clearly, quickly and with confidence, from the first inquiry to delivery.",
+ f1t:"Solar Energy",f1d:"Panels and complete systems",f2t:"Hybrid Inverters",f2d:"Power conversion and management",f3t:"Batteries & Storage",f3d:"Storage for homes and projects",f4t:"International Trade",f4d:"Sourcing and shipping across markets",
+ srv_k:"What we offer",srv_t:"Our services and products",
+ how_k:"Clear steps",how_t:"How we work",
+ con_k:"Get started",con_t:"Contact us",
+ con_p:"Tell us which products and quantities you need and we will get back to you with details and a quotation.",
+ foot1:"Global Trade & Commercial Brokerage",
+ c_wa:"WhatsApp",c_call:"Call us",c_mail:"Email us",
+ setup:"Add your WhatsApp number and email in the CONTACT block at the top of the page file and the contact buttons will appear here.",
+ wamsg:"Hello, I would like to inquire about your products and services.",
+ cards:[
+  ["Solar Panels","Supply of solar panels for residential and commercial projects in a range of sizes and capacities.","0 330 520 390"],
+  ["Hybrid Inverters","Hybrid inverters that manage power between panels, batteries and the grid.","510 330 480 360"],
+  ["Batteries & Storage Systems","Lithium and conventional batteries and storage cabinets for power when you need it.","360 440 400 300"],
+  ["International Trade","Facilitating import and export deals between global markets.","860 270 484 363"],
+  ["Commercial Brokerage","We mediate between buyer and supplier to reach a clear agreement that works for both.","690 40 640 480"],
+  ["Sourcing & Delivery","Coordinating, preparing and shipping orders to their destination.","940 470 404 283"]],
+ steps:[["1","Inquiry","You tell us the product, quantity and destination."],["2","Sourcing","We shortlist suitable suppliers and products."],["3","Negotiation","We negotiate prices and terms and document the agreement."],["4","Delivery","We follow the order and shipment until it reaches you."]]
+}};
+var lang = "ar";
+try { lang = localStorage.getItem("rn_lang") || ((navigator.language||"").indexOf("ar")===0 ? "ar" : "en"); } catch(e){}
+function $(i){return document.getElementById(i)}
+function esc(s){var d=document.createElement("div");d.textContent=s;return d.innerHTML}
+function render(){
+  var L=T[lang];
+  document.documentElement.lang=lang; document.documentElement.dir=lang==="ar"?"rtl":"ltr";
+  document.querySelectorAll("[data-i]").forEach(function(n){var v=L[n.getAttribute("data-i")]; if(v!==undefined) n.innerHTML=v;});
+  $("lang").textContent = lang==="ar" ? "English" : "العربية";
+  $("cards").innerHTML = L.cards.map(function(c){
+    var p=c[2].split(" ").map(Number), x=p[0],y=p[1],w=p[2],h=p[3];
+    var size=(1344/w*100).toFixed(2)+"% auto", px=(x/(1344-w)*100).toFixed(2)+"%", py=(y/(756-h)*100).toFixed(2)+"%";
+    return '<article class="card"><div class="pic" style="background-size:'+size+';background-position:'+px+' '+py+'" role="img" aria-label="'+esc(c[0])+'"></div><div class="txt"><h3>'+esc(c[0])+'</h3><p>'+esc(c[1])+'</p></div></article>';
+  }).join("");
+  $("steps").innerHTML = L.steps.map(function(s){return '<div class="step"><i>'+s[0]+'</i><h3>'+esc(s[1])+'</h3><p>'+esc(s[2])+'</p></div>';}).join("");
+  var C=CONTACT, b="", wa=(C.whatsapp||"").replace(/\D/g,"");
+  var waUrl = wa ? "https://wa.me/"+wa+"?text="+encodeURIComponent(L.wamsg) : "";
+  if(wa) b+='<a class="btn gold" target="_blank" rel="noopener" href="'+waUrl+'">'+L.c_wa+'</a>';
+  if(C.phone) b+='<a class="btn line" href="tel:'+esc(C.phone.replace(/[^\d+]/g,""))+'">'+L.c_call+" "+esc(C.phone)+'</a>';
+  if(C.email) b+='<a class="btn line" href="mailto:'+esc(C.email)+'">'+L.c_mail+'</a>';
+  $("chan").innerHTML=b;
+  $("setup").style.display = b ? "none" : "block"; $("setup").textContent=L.setup;
+  var wf=$("waFloat"); if(wa){wf.href=waUrl; wf.style.display="flex";} else wf.style.display="none";
+  var addr=(C.address&&C.address[lang])||""; $("foot2").textContent=addr;
+  document.title = lang==="ar" ? "رود النخبة للوساطة التجارية | Road Alnakhba" : "Road Alnakhba Commercial Brokers";
+}
+$("lang").addEventListener("click",function(){lang=lang==="ar"?"en":"ar";try{localStorage.setItem("rn_lang",lang)}catch(e){};render();});
+render();
+</script>
+</body>
+</html>
