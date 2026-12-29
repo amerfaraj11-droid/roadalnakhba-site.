@@ -26,7 +26,7 @@ const CURTAIN = {
   'sheer-curtain-white': 'f6f5f2', 'sheer-curtain-silver': 'c9c6c3', 'sheer-curtain-black': '39393d', 'sheer-curtain-burgundy': '86283f', 'sheer-curtain-beige': 'cbb591', 'sheer-curtain-gold': 'dcc088', 'sheer-curtain-khaki': '94796a', 'sheer-curtain-brown': '7d5a50', 'sheer-curtain-light-pink': 'f0b4c6', 'sheer-curtain-purple': '8f7fc6', 'sheer-curtain-green': '8cc99f', 'sheer-curtain-sky': '86c3de', 'sheer-curtain-dark-blue': '5f76b6'
 };
 const CUSHION = { 'tassel-cushion-white': 'e5dfcf', 'tassel-cushion-green': '4f7f69', 'tassel-cushion-yellow': 'd9a94f', 'tassel-cushion-khaki': 'bda588', 'tassel-cushion-dusty-pink': 'd0917f', 'tassel-cushion-black-red': '4a3a3a', 'plush-cushion-white': 'e6e6ea*', 'plush-cushion-navy': '16213c*', 'plush-cushion-light-brown': 'b99a88*', 'plush-cushion-black': '26292d*', 'plush-cushion-green': 'aec2b6*', 'plush-cushion-apricot': 'e6d0b6*', 'plush-cushion-pink': 'e29a88*', 'plush-cushion-grey': '7c7878*', 'plush-cushion-purple': 'c993cf*' };
-'cushion-cover-stones cushion-cover-abstract-green cushion-cover-black-leaf cushion-cover-boho-shapes cushion-cover-red-vase cushion-cover-pebbles cushion-cover-gold-lines cushion-cover-green-black cushion-cover-orange-palm cushion-cover-cactus cushion-cover-tree-burgundy cushion-cover-tree-autumn cushion-cover-tree-red-grey cushion-cover-tree-white-teal cushion-cover-tree-purple cushion-cover-tree-white-red'.split(' ').forEach((h) => { CUSHION[h] = 'cut'; });
+'cushion-cover-stones cushion-cover-abstract-green cushion-cover-black-leaf cushion-cover-boho-shapes cushion-cover-red-vase cushion-cover-pebbles cushion-cover-gold-lines cushion-cover-green-black cushion-cover-orange-palm cushion-cover-cactus cushion-cover-tree-burgundy cushion-cover-tree-autumn cushion-cover-tree-red-grey cushion-cover-tree-white-teal cushion-cover-tree-purple cushion-cover-tree-white-red'.split(' ').forEach((h) => { CUSHION[h] = /tree/.test(h) ? 'cut' : 'mock'; });
 /* Bed linen: a plain colour (~ = satin) or a patch of the picture that shows the pattern. */
 const BED = {
   'satin-sheets-sapphire': '2d2e42~', 'satin-sheets-white': 'eeeef2~', 'satin-sheets-black': '1b1b1c~', 'satin-sheets-grey': 'c9ccd8~', 'satin-sheets-burgundy': '720726~', 'satin-sheets-violet': '622667~', 'satin-sheets-camel': 'ae957c~', 'satin-sheets-lilac': 'aba3d3~', 'satin-sheets-jade': 'd79293~',
@@ -175,7 +175,7 @@ class Room {
     const [img, map] = await Promise.all([picture(this.o[name]), picture(this.o[name + 'Map'])]); this.begin(img); const job = this.job = Date.now();
     const { mw, mh } = this, d = pixels(map, mw, mh).data, cls = new Uint8Array(mw * mh), T = [0, 1, 2, 3, 4, 5, 6, 10, 10, 10, 7, 9, 10];
     for (let i = 0; i < cls.length; i++) cls[i] = T[Math.round(d[i * 4] / 20)] ?? 10;
-    this.exact = name === 'living' ? [0.7222, 1.46, 0.1713, 0.0764] : [0.7222, 1.52, 0.1878, -0.0713];
+    this.exact = name === 'living' ? [0.7222, 1.46, 0.2313, -0.0356] : [0.7222, 1.5, 0.2421, -0.0605];
     this.wait('نقرأ الغرفة…', 0.6); await new Promise((r) => setTimeout(r, 700)); if (this.job !== job) return; this.cls = cls; this.found();
   }
 
@@ -357,7 +357,7 @@ class Room {
         if (e <= 0) continue; const mi = my + ((i + x0) >> 1), al = floor[mi]; if (al < 0.03) continue;
         let u, v; if (t.repeat) { u = (a / t.repeat + 40) % 2; v = (b / t.repeat * t.w / t.h + 40) % 2; if (u > 1) u = 2 - u; if (v > 1) v = 2 - v; } else { u = a / r.w + 0.5; v = 0.5 - b / r.h; }
         const fx = clamp(u * t.w - 0.5, 0, t.w - 1.01), fy = clamp(v * t.h - 0.5, 0, t.h - 1.01), ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, o = (y * w + i) * 4, s = (iy * t.w + ix) * 4, T = t.d;
-        const near = e * px, rim = near < 0.02 ? 0.74 + near * 13 : 1, g = Math.pow(clamp(L.out[mi], 0.35, 1.9), 0.92) * gain * rim;
+        const near = e * px, rim = near < 0.02 ? 0.74 + near * 13 : 1, g = Math.pow(clamp(L.out[mi], 0.35, 1.26), 0.92) * gain * rim;
         for (let q = 0; q < 3; q++) D[o + q] = ((T[s + q] * (1 - ax) + T[s + 4 + q] * ax) * (1 - ay) + (T[s + t.w * 4 + q] * (1 - ax) + T[s + t.w * 4 + 4 + q] * ax) * ay) * g * cast[q];
         D[o + 3] = 255 * al * Math.min(1, e);
       }
@@ -398,6 +398,9 @@ class Room {
 
   async cushionSprite(p) {
     const key = p.h + '@'; if (this.tex[key]) return this.tex[key]; const kind = CUSHION[p.h], S = 260;
+    if (kind === 'mock') { /* these pictures share one studio setting, so one outline fits them all */
+      const img = await this.image(p), c = make(S * 0.72, S * 0.74), x = c.getContext('2d'), X = (v) => (v - 0.15) * S, Y = (v) => (v - 0.138) * S; x.imageSmoothingQuality = 'high'; x.beginPath(); x.moveTo(X(0.17), Y(0.152)); x.quadraticCurveTo(X(0.51), Y(0.252), X(0.85), Y(0.152)); x.quadraticCurveTo(X(0.792), Y(0.51), X(0.858), Y(0.868)); x.quadraticCurveTo(X(0.51), Y(0.775), X(0.162), Y(0.856)); x.quadraticCurveTo(X(0.222), Y(0.51), X(0.17), Y(0.152)); x.clip(); x.drawImage(img, X(0), Y(0), S, S); return this.tex[key] = c;
+    }
     if (kind === 'cut') {
       const img = await this.image(p), d = pixels(img, S, S * img.height / img.width), { width: w, height: h, data: D } = d, bg = [0, 1, 2].map((c) => (D[c] + D[(w - 1) * 4 + c]) / 2), seen = new Uint8Array(w * h), st = []; for (let i = 0; i < w; i++) st.push(i, (h - 1) * w + i); for (let y = 0; y < h; y++) st.push(y * w, y * w + w - 1);
       const bl = (bg[0] + bg[1] + bg[2]) / 3; /* the backdrop is plain and light, so it may only change slowly from one pixel to the next */
@@ -412,7 +415,7 @@ class Room {
 
   async draw_cushion(picks) {
     if (!this.couch) return null; const { W, H, cls, mw, mh } = this, c = make(W, H), x = c.getContext('2d', { willReadFrequently: true }), g = this.couch, an = this.anchor && !this.bed ? this.anchor : { z: this.ground((g.x0 + g.x1) / 2, g.y1)?.[1] || 3 }, base = this.point(0, an.z), ppm = base[2] * 0.93, wide = g.x1 - g.x0, high = g.y1 - g.y0;
-    const s = clamp(0.46 * ppm, high * 0.3, high * 0.62), seat = Math.min(g.y1 - 0.42 * ppm, g.y0 + high * 0.74), pad = Math.min(wide * 0.12, 0.27 * ppm) + s * 0.42, tone = this.tone.soft || [180, 180, 180], amb = clamp((tone[0] + tone[1] + tone[2]) / 3 / 190, 0.62, 1.1);
+    const s = clamp(0.46 * ppm, high * 0.3, high * 0.62), seat = Math.min(g.y1 - 0.42 * ppm, g.y0 + high * 0.74), pad = Math.min(wide * 0.13, 0.3 * ppm) + s * 0.46, tone = this.tone.soft || [180, 180, 180], amb = clamp((tone[0] + tone[1] + tone[2]) / 3 / 190, 0.62, 1.1);
     const sprites = await Promise.all(picks.map((p) => this.cushionSprite(p.p))), put = (im, px, py, k, a, dark) => { const w = s * k, h = w * im.height / im.width; x.save(); x.translate(px, py - h / 2); x.rotate(a); x.shadowColor = 'rgba(15,12,10,.5)'; x.shadowBlur = s * 0.12; x.shadowOffsetY = s * 0.05; x.filter = `brightness(${(amb * dark).toFixed(2)})`; x.drawImage(im, -w / 2, -h / 2, w, h); x.restore(); };
     const [A, B] = [sprites[0], sprites[1] || sprites[0]]; if (wide > s * 3.4 && sprites[1]) put(B, g.x0 + pad + s * 0.62, seat - s * 0.02, 0.98, 0.1, 0.92); put(A, g.x0 + pad, seat + s * 0.03, 1, -0.07, 1); put(B, g.x1 - pad, seat + s * 0.03, 1, 0.08, 1);
     const d = x.getImageData(0, 0, W, H), D = d.data; for (let y = 0; y < H; y++) for (let i = 0; i < W; i++) { const o = (y * W + i) * 4 + 3; if (D[o]) { const id = cls[Math.min(mh - 1, y >> 1) * mw + (i >> 1)]; if (id === 6 || id === 10) D[o] = 0; } } x.putImageData(d, 0, 0); return c;
