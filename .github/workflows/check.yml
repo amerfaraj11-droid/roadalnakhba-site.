@@ -1,18 +1,21 @@
-# Checks which build machine this repository gets. Writes the answer to the branch "results".
+# Checks which build machines this repository gets. It prints versions only.
 name: check
 on:
   push:
     branches: [build]
 permissions:
-  contents: write
+  contents: read
 jobs:
   mac:
-    runs-on: macos-latest
-    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [macos-15-intel, macos-14, macos-15, macos-26]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 5
     steps:
       - run: |
-          mkdir out && cd out
-          { sw_vers; xcodebuild -version; xcrun --sdk iphoneos --show-sdk-version; xcrun simctl list devices available | grep -i iphone | head -20; } > mac.txt 2>&1 || true
-          git init -q && git checkout -q -b results
-          git -c user.name=RA -c user.email=noreply@anthropic.com add . && git -c user.name=RA -c user.email=noreply@anthropic.com commit -qm "Build machine"
-          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" results
+          sw_vers
+          xcodebuild -version
+          ls /Applications | grep -i xcode
+          xcrun --sdk iphoneos --show-sdk-version
