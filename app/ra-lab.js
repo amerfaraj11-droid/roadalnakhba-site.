@@ -25,3 +25,5 @@ for (const place of document.querySelectorAll('[data-lab]')) {
 if (location.hash === '#room') open('room');
 if (location.hash.startsWith('#room-ai=https://')) open('room').then(async () => window.raRoom.photo(await (await fetch(location.hash.slice(9))).blob())); /* check of the picture reading */
 if (location.hash === '#fit') open('fit', document.querySelector('[data-lab][data-who]')?.dataset.who || 'women');
+/* a button on a clothing page: <button data-lab-open="fit" data-who="women" data-handle="..."> */
+document.addEventListener('click', (e) => { const b = e.target.closest?.('[data-lab-open]'); if (!b) return; b.setAttribute('aria-busy', 'true'); open(b.dataset.labOpen, b.dataset.who, b.dataset.handle).finally(() => b.removeAttribute('aria-busy')); });
