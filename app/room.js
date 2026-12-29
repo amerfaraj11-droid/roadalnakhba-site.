@@ -199,6 +199,7 @@ class Room {
         const lib = await import(LIB); lib.env.allowLocalModels = false; const seen = {};
         Room.model = await lib.pipeline('image-segmentation', MODEL, { dtype: 'q8', progress_callback: (p) => { if (p.status !== 'progress' || !p.total) return; seen[p.file] = [p.loaded, p.total]; let a = 0, b = 0; for (const [l, t] of Object.values(seen)) { a += l; b += t; } if (this.job === job && b > 1e6) this.wait(`أول مرة فقط: ننزّل ${Math.round(b / 1048576)} ميغابايت…`, 0.05 + 0.7 * a / b, true); } });
       }
+      const eye = Room.model.processor?.image_processor ?? Room.model.processor?.feature_extractor ?? Room.model.processor; if (eye) eye.size = { shortest_edge: 400, longest_edge: 600 }; /* small enough for a phone's memory */
       if (this.job !== job) return; this.wait('نتعرّف إلى الأرض والنافذة والأثاث…', 0.86, true); await frame(); await frame();
       const k = Math.min(1, 800 / Math.max(this.W, this.H)), c = make(this.W * k, this.H * k); c.getContext('2d').drawImage(this.base, 0, 0, c.width, c.height);
       out = await Room.model(c.toDataURL('image/jpeg', 0.92), { threshold: 0.7 });
