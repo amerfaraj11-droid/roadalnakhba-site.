@@ -202,11 +202,14 @@ class Room {
       const eye = Room.model.processor?.image_processor ?? Room.model.processor?.feature_extractor ?? Room.model.processor; if (eye) eye.size = { shortest_edge: 400, longest_edge: 600 }; /* small enough for a phone's memory */
       if (this.job !== job) return; this.wait('نتعرّف إلى الأرض والنافذة والأثاث…', 0.86, true); await frame(); await frame();
       const k = Math.min(1, 800 / Math.max(this.W, this.H)), c = make(this.W * k, this.H * k); c.getContext('2d').drawImage(this.base, 0, 0, c.width, c.height);
-      out = await Room.model(c.toDataURL('image/jpeg', 0.92), { threshold: 0.7 });
+      out = await Room.model(c.toDataURL('image/jpeg', 0.92), { threshold: 0.5 });
     })();
     await Promise.race([work, stop]); if (this.job !== job || !out) return;
     const { mw, mh } = this, cls = new Uint8Array(mw * mh); this.names = out.map((s) => s.label);
     for (const s of out) { const id = KIND(s.label.toLowerCase()), m = s.mask, ch = m.channels || 1; for (let y = 0; y < mh; y++) { const r = Math.min(m.height - 1, Math.floor((y + 0.5) * m.height / mh)) * m.width; for (let x = 0; x < mw; x++) if (m.data[(r + Math.min(m.width - 1, Math.floor((x + 0.5) * m.width / mw))) * ch] > 127) cls[y * mw + x] = id; } }
+    /* what the model left without a name takes the name of its nearest neighbour */
+    let edge = []; for (let i = 0; i < cls.length; i++) if (cls[i]) { const x = i % mw; if (x > 0 && !cls[i - 1] || x < mw - 1 && !cls[i + 1] || i >= mw && !cls[i - mw] || i + mw < cls.length && !cls[i + mw]) edge.push(i); }
+    while (edge.length) { const next = []; for (const i of edge) { const x = i % mw; for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw, i + mw]) if (j >= 0 && j < cls.length && !cls[j]) { cls[j] = cls[i]; next.push(j); } } edge = next; }
     this.cls = cls; let floor = 0; for (const v of cls) if (v === 1) floor++;
     if (floor < cls.length * 0.025) return this.byHand('لم نجد الأرض في الصورة. اسحب السجادة إلى مكانها.');
     this.found();
