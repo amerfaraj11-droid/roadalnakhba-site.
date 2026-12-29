@@ -168,7 +168,7 @@ class Room {
   async photo(file) {
     let img; try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { try { img = await picture(URL.createObjectURL(file)); } catch { return this.say('لم نستطع فتح هذه الصورة. جرّب صورة أخرى.'); } }
     this.begin(img); this.exact = null; const job = this.job = Date.now();
-    try { await this.think(job); } catch (err) { console.warn('room', err); if (this.job === job) this.byHand('لم يكتمل التحليل. اسحب السجادة إلى مكانها، وسنكمل الباقي.'); }
+    try { await this.think(job); } catch (err) { console.warn('room', err); if (this.job === job) this.byHand('لم يكتمل التحليل. اسحب السجادة إلى مكانها، وسنكمل الباقي.'); if (location.hash.includes('room-ai')) this.q('.rm-why').textContent = String(err?.stack || err).slice(0, 500); }
   }
 
   async demo(name) {
