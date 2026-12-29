@@ -6,8 +6,8 @@ const HUE = { 'أسود': '1d1d20', 'أبيض': 'f3f1ec', 'رمادي': '8f9196'
 const EN = { black: '1d1d20', white: 'f3f1ec', grey: '8f9196', navy: '1f2c4a', khaki: 'b39a73', apricot: 'dfc7a8', 'dark-blue': '23396b', 'army-green': '4c5636', 'silver-grey': '9ba1a8', ivory: 'e2dfcf', 'camo-green': '5d6245', 'camo-grey': '6f7073', green: '5f7f72', 'light-blue': '5f8dc4', 'dark-grey': '4d4f54', blue: '2f6fc4', red: 'c4202b', 'dark-brown': '8a5a36', beige: 'e3d6bd', burgundy: '6b1c2c', sky: '8fc3e4', brown: '6e4327', 'light-brown': '7d4a2c', camel: 'bd7a35', 'light-grey': 'c9ccd1', pink: 'f0a9b4' };
 const mix = (a, b, t) => a.map((v, i) => v + (b[i] - v) * t), rgb = (h) => [0, 2, 4].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
 const hue = (name) => {
-  if (!name) return null; const list = String(name).split(/،| و(?=[أ-ي])/).map((x) => x.trim().replace(/^و/, '')); const out = [];
-  for (const x of list) { let k = Object.keys(HUE).filter((n) => x.startsWith(n)).sort((a, b) => b.length - a.length)[0]; if (k) out.push(HUE[k]); }
+  if (!name) return null; const list = String(name).split(/،| و(?=[أ-ي])/).map((x) => x.trim()); const out = [];
+  for (const w of list) { const x = w.startsWith('ورد') ? w : w.replace(/^و/, ''); let k = Object.keys(HUE).filter((n) => x.startsWith(n)).sort((a, b) => b.length - a.length)[0]; if (k) out.push(HUE[k]); }
   return out.length ? out : null;
 };
 
