@@ -252,6 +252,7 @@ class Room {
       if (/^door|^label_112$/i.test(s.label)) { let n = 0, sum = 0; for (let y = 1; y < mh; y += 3) for (let x = 1; x < mw; x += 3) if (m.data[(Math.floor(y * m.height / mh) * m.width + Math.floor(x * m.width / mw)) * ch] > 127) { n++; sum += this.lum[y * mw + x]; } if (n && sum / n > 0.76) id = 4; } /* a bright glass door gets curtains like a window */
       for (let y = 0; y < mh; y++) { const r = Math.min(m.height - 1, Math.floor((y + 0.5) * m.height / mh)) * m.width; for (let x = 0; x < mw; x++) if (m.data[(r + Math.min(m.width - 1, Math.floor((x + 0.5) * m.width / mw))) * ch] > 127) cls[y * mw + x] = id; } }
     if (location.hash.includes('room-ai')) this.seen = out.map((s) => `${s.label} ${s.score?.toFixed(2)}`).join('، ');
+    if (this.seen) this.chart(cls, 0);
     /* an empty floor is easily taken for a wall: the part that fills the lower edge of the photo is the floor */
     let known = 0; for (const v of cls) if (v === 1) known++;
     if (known < cls.length * 0.025) { let floor = null, most = 0.3; for (const s of out) { if ([5, 6, 7, 9].includes(KIND(s.label.toLowerCase()))) continue; const m = s.mask, ch = m.channels || 1; let n = 0, sum = 0, low = 0; for (let y = 0; y < m.height; y += 2) for (let x = 0; x < m.width; x += 2) if (m.data[(y * m.width + x) * ch] > 127) { n++; sum += y; if (y > m.height * 0.94) low++; } const edge = low / (m.width / 2 * Math.ceil(m.height * 0.03)); if (n && sum / n > m.height * 0.62 && edge > most) { most = edge; floor = s; } }
@@ -261,11 +262,14 @@ class Room {
     /* what the model left without a name takes the name of its nearest neighbour */
     let edge = []; for (let i = 0; i < cls.length; i++) if (cls[i]) { const x = i % mw; if (x > 0 && !cls[i - 1] || x < mw - 1 && !cls[i + 1] || i >= mw && !cls[i - mw] || i + mw < cls.length && !cls[i + mw]) edge.push(i); }
     while (edge.length) { const next = []; for (const i of edge) { const x = i % mw; for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw, i + mw]) if (j >= 0 && j < cls.length && !cls[j]) { cls[j] = cls[i]; next.push(j); } } edge = next; }
+    if (this.seen) this.chart(cls, 1);
     this.cls = cls; let floor = 0; for (const v of cls) if (v === 1) floor++;
     if (floor < cls.length * 0.025) return this.byHand('لم نجد الأرض في الصورة. جرّب صورة تظهر فيها الأرض والجدار المقابل.');
     this.found();
   }
 
+  /* check of the picture reading: the classes as colours, before and after the repairs */
+  chart(cls, n) { const { mw, mh } = this, c = make(mw, mh), x = c.getContext('2d'), im = x.createImageData(mw, mh), P = ['000000', '3aa655', 'd9c7a0', '8fb7e8', 'ffffff', 'c0392b', '8e44ad', 'e67e22', '16a085', 'f1c40f', '555555'].map(rgb); for (let i = 0; i < cls.length; i++) { const q = P[cls[i]]; im.data.set([q[0], q[1], q[2], 255], i * 4); } x.putImageData(im, 0, 0); c.style.cssText = `position:absolute;z-index:3;bottom:0;width:30%;${n ? 'right' : 'left'}:0;border:2px solid #fff`; this.q('.rm-stage').append(c); }
   byHand(text) { const { mw, mh } = this; this.cls = new Uint8Array(mw * mh); for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) this.cls[y * mw + x] = y > mh * 0.62 ? 1 : 2; this.hand = this.blind = true; this.found(); this.say(text); setTimeout(() => this.say(''), 6000); }
 
   found() {
