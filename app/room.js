@@ -260,7 +260,10 @@ class Room {
     if (location.hash.includes('room-ai')) { this.seen = parts.map((s) => `${s.label} ${s.score.toFixed(2)}`).join('، '); this.chart(cls, 0); }
     /* an empty floor is easily taken for a wall: then the colours tell where it ends */
     let known = 0, solid = 0; for (const v of cls) { if (v === 1) known++; if (v === 2) solid++; }
-    if (known < cls.length * 0.025) { const line = this.brink(); if (line) for (let x = 0; x < mw; x++) for (let y = Math.max(0, line[x]); y < mh; y++) { const i = y * mw + x; if ([0, 2, 3, 10].includes(cls[i])) { cls[i] = 1; known++; } } }
+    const line = this.brink(); let right = 0, all = 0; if (line) for (let x = 0; x < mw; x += 2) for (let y = Math.max(0, line[x]); y < mh; y += 2) { const v = cls[y * mw + x]; if (v < 4) { all++; if (v === 1) right++; } }
+    if (line && (known < cls.length * 0.025 || this.sure > 28 && right < all * 0.8)) for (let x = 0; x < mw; x++) for (let y = Math.max(0, line[x]); y < mh; y++) { const i = y * mw + x; if (cls[i] < 4 || cls[i] === 10 && known < cls.length * 0.025) cls[i] = 1; }
+    /* no wall stands below the floor */
+    for (let x = 0; x < mw; x++) { let run = 0, on = false; for (let y = Math.round(mh * 0.3); y < mh; y++) { const i = y * mw + x; if (cls[i] === 1) { if (++run > 5) on = true; } else { run = 0; if (on && (cls[i] === 2 || cls[i] === 3)) cls[i] = 1; } } }
     if (solid < cls.length * 0.02) for (let i = 0; i < mw * Math.round(mh * 0.6); i++) if (!cls[i]) cls[i] = 2;
     /* what is left without a name takes the name of the nearest floor, wall, ceiling or window */
     let edge = []; const plain = [0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0]; for (let i = 0; i < cls.length; i++) if (plain[cls[i]]) { const x = i % mw; if (x > 0 && !cls[i - 1] || x < mw - 1 && !cls[i + 1] || i >= mw && !cls[i - mw] || i + mw < cls.length && !cls[i + mw]) edge.push(i); }
