@@ -191,7 +191,7 @@ class Room {
     else if (a === 'save') this.save();
     else if (a === 'swap') this.choose(b.dataset.k);
     else if (a === 'drop') { const k = b.dataset.k; this.pick[k].off = !this.pick[k].off; this.paint([this.pick[k].part]); this.cards(); }
-    else if (a === 'take') { this.q('.rm-choose').hidden = true; this.set(this.choosing, b.dataset.h); if (FUR[b.dataset.h]) this.arrange(); this.paint(LAYERS).then(() => this.cards()); }
+    else if (a === 'take') { this.q('.rm-choose').hidden = true; this.set(this.choosing, b.dataset.h); if (FUR[b.dataset.h]) this.plot(); this.paint(LAYERS).then(() => this.cards()); }
     else if (a === 'near' || a === 'all') { this.near = a === 'near'; for (const p of Object.values(this.pick)) p.off = this.near && !p.p.c; this.paint(LAYERS); this.cards(); }
     else if (a === 'back') this.q('.rm-choose').hidden = true;
   }
@@ -199,7 +199,7 @@ class Room {
   change(e) {
     const t = e.target;
     if (t.type === 'file' && t.files[0]) { this.photo(t.files[0]); t.value = ''; }
-    else if (t.tagName === 'SELECT') { const p = this.pick[t.dataset.k]; p.i = Number(t.value); if (p.part === 'art') this.arrange(); if (p.part === 'rug' || p.part === 'art') this.paint([p.part]); this.cards(); }
+    else if (t.tagName === 'SELECT') { const p = this.pick[t.dataset.k]; p.i = Number(t.value); if (p.part === 'art') this.plot(); if (p.part === 'rug' || p.part === 'art') this.paint([p.part]); this.cards(); }
   }
 
   async photo(file) {
@@ -356,9 +356,9 @@ class Room {
     } else {
       if (this.couch && this.anchor) { const [ul, wf] = this.axes(this.anchor.l, this.anchor.z), [ur] = this.axes(this.anchor.r, this.anchor.z); hub = (ul + ur) / 2; front = wf; top = 0.98; this.reach = [ul, ur]; for (const s of segs) if (s.n > 0.42) row(s, null, ['lamp', 'plant', 'store', 'side'], ['plant', 'store', 'side', 'lamp']); }
       else {
-        const s = segs[0], f = F('sofa'); if (s && s.n > f.w * 0.92) { row(s, 'sofa', ['lamp', 'plant', 'side', 'store'], ['plant', 'sofa', 'side', 'lamp', 'store']); hub = P.sofa.at.u; front = P.sofa.at.w; top = 1.12; for (const q of segs.slice(1)) if (q.n > 0.45) row(q, null, ['store', 'plant', 'lamp'], ['plant', 'store', 'lamp']); }
-        else { for (const u of [0, -0.4, 0.4]) if (!P.sofa.at && this.clear(u, B - f.d - 0.25, f.w)) put('sofa', u, B - f.d - 0.25); hub = P.sofa.at?.u ?? this.mid[0]; front = P.sofa.at?.w ?? B - 1.1; top = 1.12; for (const q of segs) if (q.n > 0.42) row(q, null, ['lamp', 'plant', 'store'], ['plant', 'store', 'lamp']); }
-        this.reach = P.sofa.at ? [hub - f.w / 2, hub + f.w / 2] : [hub - 0.7, hub + 0.7];
+        const s = segs[0], f = F('sofa'); if (s && f && s.n > f.w * 0.92) { row(s, 'sofa', ['lamp', 'plant', 'side', 'store'], ['plant', 'sofa', 'side', 'lamp', 'store']); hub = P.sofa.at.u; front = P.sofa.at.w; top = 1.12; for (const q of segs.slice(1)) if (q.n > 0.45) row(q, null, ['store', 'plant', 'lamp'], ['plant', 'store', 'lamp']); }
+        else { if (f) for (const u of [0, -0.4, 0.4]) if (!P.sofa.at && this.clear(u, B - f.d - 0.25, f.w)) put('sofa', u, B - f.d - 0.25); hub = P.sofa?.at?.u ?? this.mid[0]; front = P.sofa?.at?.w ?? B - 1.1; top = 1.12; for (const q of segs) if (q.n > 0.42) row(q, null, ['lamp', 'plant', 'store'], ['plant', 'store', 'lamp']); }
+        this.reach = P.sofa?.at ? [hub - f.w / 2, hub + f.w / 2] : [hub - 0.7, hub + 0.7];
       }
       const t = F('table'), z = F('seat'); if (t && !this.has(6)) for (const [du, dw] of [[0.2, 1.02], [-0.1, 1.0], [0.1, 0.82], [0.1, 0.62], [-0.35, 0.7]]) if (this.clear(hub + du * side, front - dw, t.w)) { put('table', hub + du * side, front - dw, { flip: side < 0 }); break; }
       if (z) for (const [d, dw] of [[side, 0.15], [side, 0.55], [-side, 0.35], [side, 0.95], [-side, 0.9]]) { const u = d > 0 ? this.reach[1] + z.w * 0.68 : this.reach[0] - z.w * 0.68, w = front - dw; if (this.clear(u, w, z.w * 0.96) && this.apart(u, w, z, 'seat')) { put('seat', u, w, { flip: d > 0 }); break; } }
@@ -371,6 +371,8 @@ class Room {
     if (P.mirror) { const s = P.store?.at?.u, tries = [s, done && done[0] - 0.42, done && done[1] + 0.42, hub - 1.1, hub + 1.1, done ? null : hub].filter((u) => u !== null && u !== undefined && u > p.left + 0.26 && u < p.right - 0.26); for (const u of tries) if (!(done && u > done[0] - 0.28 && u < done[1] + 0.28) && this.bare(u - 0.24, u + 0.24, 1.36, 1.86) > 0.955) { const high = ['plant', 'lamp'].some((k) => P[k]?.at && Math.abs(P[k].at.u - u) < 0.5) ? 1.86 : 1.61; if (this.bare(u - 0.24, u + 0.24, high - 0.25, high + 0.25) > 0.955) { P.mirror.at = { u, up: high, w: 0.42 }; break; } } }
     for (const k in P) if ((P[k].part === 'stand' || P[k].part === 'art') && !P[k].at) gone.push(k); for (const k of gone) delete P[k];
   }
+  /* A plan that fails, or a shop without furniture, still gives a picture with the rest. */
+  plot() { try { this.arrange(); } catch (e) { console.warn('room plan', e); for (const k in this.pick) if (this.pick[k].part === 'stand' || this.pick[k].part === 'art') delete this.pick[k]; this.hub = null; } }
   has(id, least = 0.008) { const { cls } = this; let n = 0; for (const v of cls) if (v === id) n++; return n > cls.length * least; }
   apart(u, w, f, me) { for (const k in this.pick) { const a = this.pick[k].at; if (!a || k === me || this.pick[k].part !== 'stand') continue; const g = FUR[this.pick[k].p.h]; if (Math.abs(a.u - u) < (g.w + f.w) * 0.42 && Math.abs(a.w - w) < 0.55) return false; } return true; }
 
@@ -399,7 +401,7 @@ class Room {
     if (this.bed) { piece('bedside', t[4], 'bedside'); piece('bedside2', t[4], 'bedside'); piece('seat', t[1], 'sofa'); piece('stool', t[5], 'stool'); }
     else { if (!this.couch) piece('sofa', t[0], 'sofa'); piece('seat', t[1], 'sofa'); piece('table', t[2], 'table'); piece('side', t[3], 'side'); piece('stool', t[5], 'stool'); }
     piece('lamp', 'floor-lamp-drum-black', 'lamp'); piece('plant', 'olive-tree-150', 'plant'); piece('store', 'storage-cabinet-cream', 'store'); piece('mirror', t[6], 'mirror'); t[7].split(' ').forEach((c, i) => piece(`art${i + 1}`, `canvas-${c}`, 'art'));
-    this.arrange(); any('rug', l[2]); this.spot = null; if (this.windows.length) any('curtain', l[3]); if (this.couch) { any('cushion1', l[4]); any('cushion2', l[5]); } if (this.bed) { any('bed', l[6]); any('throw', l[7]); }
+    this.plot(); any('rug', l[2]); this.spot = null; if (this.windows.length) any('curtain', l[3]); if (this.couch) { any('cushion1', l[4]); any('cushion2', l[5]); } if (this.bed) { any('bed', l[6]); any('throw', l[7]); }
     for (const k in this.pick) this.pick[k].off = this.near ? !this.pick[k].p.c : !!old[k]?.off;
     this.q('.rm-looks').innerHTML = this.ranks.map((i) => `<button type="button" data-a="look" data-n="${i}" aria-pressed="${i === n}"><i style="background:#${LOOKS[i][1]}"></i>${LOOKS[i][0]}</button>`).join('');
     this.q('.rm-looks [aria-pressed="true"]').scrollIntoView({ block: 'nearest', inline: 'center' });
