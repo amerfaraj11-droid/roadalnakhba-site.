@@ -1,7 +1,7 @@
-/* RA room: furnishes the photo of a room with products of the furnishings section. The photo never leaves the phone. */
+/* RA room: one photo of a room in, one still picture of it furnished out: sofa, tables, lamp, storage, rug, curtains, wall pictures, all products of the shop. The photo never leaves the phone. */
 const LIB = 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1';
 const MODEL = 'Xenova/detr-resnet-50-panoptic';
-const PARTS = { rug: ['rugs', 'سجادة'], curtain: ['curtains', 'ستائر'], cushion: ['cushions', 'مخدات'], bed: ['bed-linen', 'مفرش السرير'], throw: ['blankets', 'بطانية'] };
+const PARTS = { rug: ['rugs', 'سجادة'], curtain: ['curtains', 'ستائر'], cushion: ['cushions', 'مخدات'], bed: ['bed-linen', 'مفرش السرير'], throw: ['blankets', 'بطانية'], stand: ['furniture', 'قطعة'], art: ['wall-decor', 'لوحة أو مرآة'] };
 
 /* How each product picture becomes a surface.
    Rugs: q = the corners of the rug in its picture (clockwise, fractions), m = q|h when one quarter or half is clean and gets mirrored, t = turned; p = a patch to repeat; c = plain colour; o = round. */
@@ -36,23 +36,57 @@ const BED = {
   'duvet-set-orange-flowers': [0.28, 0.56, 0.72, 0.82], 'duvet-set-grey-stripes': [0.3, 0.62, 0.7, 0.86], 'duvet-set-navy-grid': [0.25, 0.7, 0.72, 0.93], 'duvet-set-marble': [0.25, 0.66, 0.72, 0.94], 'duvet-set-dark-flowers': [0.2, 0.66, 0.78, 0.92], 'duvet-set-starry-navy': [0.25, 0.66, 0.75, 0.9], 'duvet-set-buffalo-check': [0.25, 0.62, 0.72, 0.94], 'duvet-set-tribal-blue': [0.25, 0.68, 0.8, 0.9], 'duvet-set-olive-stripes': [0.2, 0.66, 0.78, 0.9], 'duvet-set-damask': [0.22, 0.62, 0.78, 0.93], 'duvet-set-green-leaves': [0.3, 0.66, 0.8, 0.94], 'duvet-set-small-daisies': [0.22, 0.62, 0.78, 0.92], 'duvet-set-red-blossoms': [0.22, 0.62, 0.78, 0.92], 'duvet-set-tropical': [0.22, 0.66, 0.78, 0.94], 'duvet-set-ink-strokes': [0.3, 0.6, 0.75, 0.9]
 };
 const THROW = { 'knit-throw-beige': 'cbc6c2', 'knit-throw-emerald': '268380', 'knit-throw-smoky-grey': '84807b', 'knit-throw-turmeric': 'c2a251', 'knit-throw-khaki': 'a69d96', 'knit-throw-lake-blue': '99bdd1', 'knit-throw-pink': 'd3a0a0', 'knit-throw-light-grey': 'bbc3ca', 'knit-throw-lotus-green': 'bbc2ac', 'knit-throw-dark-green': '214b3d', 'cashmere-throw-grey': '817d78', 'cashmere-throw-beige': 'f3ebd8', 'cashmere-throw-khaki': 'c9b6a2', 'cashmere-throw-peacock': '2898b9', 'cashmere-throw-navy': '3c4a62', 'cashmere-throw-green': '64868f', 'cashmere-throw-light-grey': 'b2b1b4', 'cashmere-throw-pink': 'dfaaa9', 'cashmere-throw-yellow': 'e4ac34' };
-const DATA = { rug: RUG, curtain: CURTAIN, cushion: CUSHION, bed: BED, throw: THROW };
+/* Cut-outs of the shop's own pieces. k kind, s picture, w the width in metres that the picture spans, d depth, n = thin legs or a small foot, o = where it touches the floor: across, back, half width, half depth. */
+const FUR = {
+  'air-chaise-taupe': { k: 'sofa', s: 'chaise-taupe', w: 1.42, d: 1.12, o: [[-0.12, 0.62, 0.6, 0.45]] }, 'air-sofa-taupe-footstool': { k: 'sofa', s: 'sofa-taupe', w: 1.38, d: 1.5, o: [[-0.2, 1.12, 0.47, 0.34], [0.33, 0.27, 0.34, 0.25]] }, 'air-lounge-red': { k: 'sofa', s: 'lounge-red', w: 1.56, d: 0.9 }, 'air-chair-grey-round': { k: 'sofa', s: 'bean-grey', w: 1.05, d: 0.9 },
+  'bamboo-tray-table': { k: 'table', s: 'table-bamboo', w: 0.76, d: 0.45, n: 1 }, 'folding-side-table-white': { k: 'table', s: 'table-white-fold', w: 0.6, d: 0.42, n: 1 },
+  'round-table-wood': { k: 'side', s: 'round-wood', w: 0.35, d: 0.3, n: 1 }, 'round-table-yellow': { k: 'side', s: 'round-yellow', w: 0.35, d: 0.3, n: 1 }, 'round-table-white': { k: 'side', s: 'round-white', w: 0.35, d: 0.3, n: 1 },
+  'bedside-table-red': { k: 'bedside', s: 'bedside-red', w: 0.44, d: 0.36 }, 'bedside-table-maple': { k: 'bedside', s: 'bedside-maple', w: 0.44, d: 0.36 }, 'bedside-table-white': { k: 'bedside', s: 'bedside-white', w: 0.44, d: 0.36 },
+  'storage-ottoman-black': { k: 'stool', s: 'ottoman-black', w: 0.42, d: 0.36 }, 'storage-ottoman-beige': { k: 'stool', s: 'ottoman-beige', w: 0.42, d: 0.36 }, 'storage-ottoman-brown': { k: 'stool', s: 'ottoman-brown', w: 0.42, d: 0.36 }, 'bamboo-folding-stool': { k: 'stool', s: 'stool-bamboo', w: 0.36, d: 0.3, n: 1 },
+  'floor-lamp-drum-black': { k: 'lamp', s: 'lamp-drum', w: 0.37, d: 0.28, n: 1 }, 'olive-tree-150': { k: 'plant', s: 'olive', w: 0.64, d: 0.42, n: 1 }, 'storage-cabinet-cream': { k: 'store', s: 'cabinet-cream', w: 0.68, d: 0.42 },
+  'wall-mirror-gold-leaves': { k: 'mirror', s: 'mirror-leaves', w: 0.42 }, 'wall-mirror-rattan-flower': { k: 'mirror', s: 'mirror-flower', w: 0.42 }, 'wall-mirror-rattan-sun': { k: 'mirror', s: 'mirror-sun', w: 0.42 }, 'wall-mirror-rattan-daisy': { k: 'mirror', s: 'mirror-daisy', w: 0.42 }, 'wall-mirror-rattan-lace': { k: 'mirror', s: 'mirror-lace', w: 0.42 }
+};
+'a1 a2 a3 b1 b2 b3 b4 b5 c1 c2 c3 c4 d1 d2 d3 e1 h3 h4 h5 i1 i2 i3 j2 j3 j4 j5 j6'.split(' ').forEach((c) => { FUR[`canvas-${c}`] = { k: 'art', s: `art-${c}` }; });
+const NAMES = { sofa: 'كنبة', seat: 'مقعد ثانٍ', table: 'طاولة وسط', side: 'طاولة جانبية', bedside: 'كومودينو', bedside2: 'كومودينو ثانٍ', stool: 'مقعد تخزين', lamp: 'مصباح أرضي', plant: 'شجرة زينة', store: 'خزانة', mirror: 'مرآة', art1: 'لوحة', art2: 'لوحة ثانية', art3: 'لوحة ثالثة', rug: 'سجادة', curtain: 'ستائر', cushion1: 'مخدة', cushion2: 'مخدة ثانية', bed: 'مفرش السرير', throw: 'بطانية' };
+
+/* Furniture of each set below, in the same order: sofa, second seat, table, side table, bedside table, stool, mirror, wall pictures. */
+const SETS = [
+  ['air-chaise-taupe', 'air-chair-grey-round', 'bamboo-tray-table', 'round-table-wood', 'bedside-table-maple', 'storage-ottoman-beige', 'wall-mirror-rattan-daisy', 'h3 h4 h5'],
+  ['air-lounge-red', 'air-sofa-taupe-footstool', 'bamboo-tray-table', 'round-table-wood', 'bedside-table-red', 'storage-ottoman-brown', 'wall-mirror-gold-leaves', 'i1 i3'],
+  ['air-sofa-taupe-footstool', 'air-chair-grey-round', 'folding-side-table-white', 'round-table-white', 'bedside-table-white', 'storage-ottoman-black', 'wall-mirror-gold-leaves', 'c3 c4'],
+  ['air-chaise-taupe', 'air-chair-grey-round', 'bamboo-tray-table', 'round-table-wood', 'bedside-table-maple', 'bamboo-folding-stool', 'wall-mirror-rattan-flower', 'j5 j3'],
+  ['air-chair-grey-round', 'air-sofa-taupe-footstool', 'folding-side-table-white', 'round-table-white', 'bedside-table-white', 'storage-ottoman-black', 'wall-mirror-rattan-sun', 'c2 c3'],
+  ['air-chaise-taupe', 'air-chair-grey-round', 'folding-side-table-white', 'round-table-white', 'bedside-table-white', 'storage-ottoman-beige', 'wall-mirror-rattan-flower', 'd1 d2 d3'],
+  ['air-chaise-taupe', 'air-chair-grey-round', 'bamboo-tray-table', 'round-table-yellow', 'bedside-table-maple', 'bamboo-folding-stool', 'wall-mirror-rattan-sun', 'j2 j4'],
+  ['air-chair-grey-round', 'air-sofa-taupe-footstool', 'folding-side-table-white', 'round-table-white', 'bedside-table-white', 'storage-ottoman-black', 'wall-mirror-rattan-lace', 'c1 c4'],
+  ['air-lounge-red', 'air-chaise-taupe', 'bamboo-tray-table', 'round-table-wood', 'bedside-table-red', 'storage-ottoman-brown', 'wall-mirror-gold-leaves', 'j6 j4'],
+  ['air-chaise-taupe', 'air-chair-grey-round', 'folding-side-table-white', 'round-table-white', 'bedside-table-white', 'storage-ottoman-beige', 'wall-mirror-rattan-lace', 'b1 b2 b5'],
+  ['air-chaise-taupe', 'air-sofa-taupe-footstool', 'bamboo-tray-table', 'round-table-yellow', 'bedside-table-maple', 'storage-ottoman-brown', 'wall-mirror-gold-leaves', 'i1 i2 i3'],
+  ['air-sofa-taupe-footstool', 'air-chair-grey-round', 'folding-side-table-white', 'round-table-white', 'bedside-table-white', 'storage-ottoman-beige', 'wall-mirror-rattan-lace', 'd2 d3']
+];
+const DATA = { rug: RUG, curtain: CURTAIN, cushion: CUSHION, bed: BED, throw: THROW, stand: FUR, art: FUR };
 
 /* Matched sets: rug, curtain, two cushions, bed linen, throw, and the colour that leads the set. */
 const LOOKS = [
   ['هادئ', 'd8c7a9', 'white-dots-border-rug', 'blackout-curtain-khaki', 'cushion-cover-boho-shapes', 'tassel-cushion-khaki', 'light-quilt-cream', 'knit-throw-khaki'],
   ['فخم', 'a02c2c', 'persian-rug-red', 'blackout-curtain-khaki', 'tassel-cushion-yellow', 'cushion-cover-tree-red-grey', 'satin-sheets-burgundy', 'cashmere-throw-yellow'],
-  ['بحري', '35507a', 'classic-rug-blue-medallion', 'blackout-curtain-navy', 'plush-cushion-navy', 'cushion-cover-pebbles', 'duvet-set-starry-navy', 'cashmere-throw-navy'],
+  ['بحري', '35507a', 'vintage-rug-grey-blue', 'blackout-curtain-navy', 'plush-cushion-navy', 'cushion-cover-pebbles', 'duvet-set-starry-navy', 'cashmere-throw-navy'],
   ['طبيعي', '5c7f63', 'vintage-rug-beige-teal', 'blackout-curtain-beige', 'tassel-cushion-green', 'cushion-cover-black-leaf', 'duvet-set-green-leaves', 'knit-throw-emerald'],
   ['عصري', '2b2b2e', 'checkerboard-rug', 'blackout-curtain-grey', 'cushion-cover-green-black', 'plush-cushion-black', 'duvet-set-buffalo-check', 'cashmere-throw-grey'],
   ['وردي ناعم', 'dca5ab', 'round-fur-rug-pink', 'sheer-curtain-light-pink', 'plush-cushion-pink', 'tassel-cushion-dusty-pink', 'light-quilt-pink', 'knit-throw-pink'],
   ['بوهيمي', 'c98a3a', 'geometric-rug-colorful', 'blackout-curtain-coffee', 'cushion-cover-gold-lines', 'cushion-cover-orange-palm', 'duvet-set-orange-flowers', 'knit-throw-turmeric'],
-  ['رمادي أنيق', '8d97a3', 'vintage-rug-grey-blue', 'blackout-curtain-light-blue', 'plush-cushion-grey', 'cushion-cover-tree-purple', 'duvet-set-grey-stripes', 'cashmere-throw-light-grey'],
+  ['رمادي أنيق', '8d97a3', 'checkerboard-rug', 'blackout-curtain-light-blue', 'plush-cushion-grey', 'cushion-cover-tree-purple', 'duvet-set-grey-stripes', 'cashmere-throw-light-grey'],
   ['شرقي', '8a4a34', 'persian-rug-orange-navy', 'star-curtain-navy', 'cushion-cover-red-vase', 'tassel-cushion-yellow', 'duvet-set-tribal-blue', 'cashmere-throw-yellow'],
   ['تركواز', '3f9db4', 'plush-rug-blue', 'sheer-curtain-sky', 'cushion-cover-tree-white-teal', 'cushion-cover-pebbles', 'duvet-set-teal', 'cashmere-throw-peacock'],
-  ['ذهبي دافئ', 'b98d43', 'persian-rug-gold', 'sheer-curtain-gold', 'tassel-cushion-yellow', 'cushion-cover-tree-autumn', 'satin-sheets-camel', 'knit-throw-turmeric'],
+  ['ذهبي دافئ', 'b98d43', 'beige-wave-rug', 'sheer-curtain-gold', 'tassel-cushion-yellow', 'cushion-cover-tree-autumn', 'satin-sheets-camel', 'knit-throw-turmeric'],
   ['بنفسجي', '9a83c4', 'fluffy-rug-purple', 'sheer-curtain-purple', 'plush-cushion-purple', 'cushion-cover-tree-purple', 'light-quilt-lilac', 'cashmere-throw-light-grey']
 ];
+
+/* Delivery inside the UAE, as in the shop's settings: pieces from abroad by weight [up to grams, USD]; pieces from the UAE stock 20 dirhams together. */
+const SHIP = [[50, 3], [100, 3.54], [150, 4.36], [200, 4.91], [250, 5.45], [300, 5.99], [350, 6.81], [400, 7.36], [500, 8.45], [600, 9.81], [700, 10.9], [800, 12.26], [900, 13.35], [1000, 14.71], [1200, 17.16], [1400, 19.61], [1700, 23.15], [2000, 26.96], [2500, 33.22], [3000, 39.21], [3500, 45.48], [4000, 51.47], [5000, 63.72], [6000, 75.97], [7000, 88.23], [8500, 106.74], [10000, 124.99], [12000, 149.49], [14000, 174.27], [17000, 211.03], [20000, 247.79], [24000, 296.8], [29000, 358.07], [35000, 431.59], [42000, 517.64], [0, 615.66]];
+
+/* What is painted, from the back of the room to the front. */
+const LAYERS = ['bed', 'throw', 'art', 'rug', 'curtain', 'cushion', 'stand'];
 
 /* Classes the model names, folded into the few the app needs. */
 const KIND = (n) => /^(floor|rug|carpet)/.test(n) ? 1 : /^wall/.test(n) ? 2 : /^ceiling/.test(n) ? 3 : /^window/.test(n) ? 4 : /couch|sofa/.test(n) ? 5 : /table|desk/.test(n) ? 6 : /^bed/.test(n) ? 7 : /curtain/.test(n) ? 8 : /pillow|blanket|cushion/.test(n) ? 9 : 10;
@@ -92,6 +126,7 @@ function square(c) {
   return [bx - ax + g * bx, dx - ax + h * dx, ax, by - ay + g * by, dy - ay + h * dy, ay, g, h];
 }
 const at = (m, u, v) => { const w = m[6] * u + m[7] * v + 1; return [(m[0] * u + m[1] * v + m[2]) / w, (m[3] * u + m[4] * v + m[5]) / w]; };
+const undo = (m) => { const [a, b, c, d, e, f, g, h] = m, A = e - f * h, B = c * h - b, C = b * f - c * e, D = f * g - d, E = a - c * g, F = c * d - a * f, G = d * h - e * g, H_ = b * g - a * h, I = a * e - b * d; return (x, y) => { const w = G * x + H_ * y + I; return [(A * x + B * y + C) / w, (D * x + E * y + F) / w]; }; };
 const pixels = (img, w, h) => { const c = make(w, h), x = c.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, c.width, c.height); return x.getImageData(0, 0, c.width, c.height); };
 
 /* Long threads of one colour, for rugs and throws that have no pattern. */
@@ -108,27 +143,26 @@ function fur(hex, size, len, dark = 0.34) {
 
 class Room {
   constructor(options) {
-    this.o = options; this.pick = {}; this.stock = {}; this.tex = {}; this.layer = {}; this.turn = 0; this.look = -1;
+    this.o = options; this.pick = {}; this.stock = {}; this.tex = {}; this.layer = {}; this.look = -1;
     this.d = el(`<dialog class="rm" dir="rtl" aria-label="افرش غرفتك">
 <div class="rm-top"><button type="button" data-a="close" aria-label="إغلاق"><svg viewBox="0 0 24 24"><path d="M5 5l14 14M19 5L5 19"/></svg></button><b>افرش غرفتك</b><button type="button" data-a="new" class="rm-new" hidden>صورة أخرى</button></div>
 <div class="rm-start" tabindex="-1" autofocus><div class="rm-pair"><img src="${options.after}" alt="غرفة بعد فرشها من متجر RA"><img src="${options.before}" alt="الغرفة نفسها قبل الفرش"><i></i><em>قبل</em><em>بعد</em></div>
-<h2>صوّر غرفتك، ونفرشها لك</h2><p>يتعرّف الذكاء الاصطناعي إلى الأرض والنافذة والكنبة والسرير، ثم يفرشها من منتجات المتجر.</p>
+<h2>صوّر غرفتك، ونعيدها لك مفروشة</h2><p>صورة ثابتة لغرفتك فيها كنبة وطاولات وستائر وسجاد وإضاءة ولوحات، وكل قطعة فيها من منتجات المتجر بمقاسها الحقيقي.</p>
 <button type="button" class="rm-main" data-a="shoot">صوّر الغرفة الآن</button><button type="button" class="rm-line" data-a="gallery">اختر صورة من هاتفك</button>
-<div class="rm-demo"><span>أو جرّب على غرفة جاهزة:</span><button type="button" data-a="demo" data-n="living"><img src="${options.living}" alt="">غرفة جلوس</button><button type="button" data-a="demo" data-n="bed"><img src="${options.bed}" alt="">غرفة نوم</button></div>
-<small>صورتك تبقى في هاتفك، ولا تُرسل إلى أي مكان.</small><small data-old hidden>نسخة التطبيق التي عندك لا تفتح الكاميرا. افتح الموقع من المتصفح، أو حدّث التطبيق.</small></div>
-<div class="rm-work" hidden><div class="rm-stage"><canvas></canvas><div class="rm-wait" hidden><span></span><b></b><u><i></i></u><button type="button" data-a="skip" hidden>تخطَّ التحليل وحدّد الأرض بيدي</button></div><button type="button" class="rm-peek" data-a="peek" hidden>قبل</button><p class="rm-tip" hidden></p></div>
-<div class="rm-panel"><div class="rm-looks" role="group" aria-label="الجو"></div><p class="rm-why" role="status"></p><label class="rm-turn" hidden>تدوير السجادة<input type="range" min="-60" max="60" value="0"></label><ul class="rm-items"></ul></div>
-<div class="rm-foot"><button type="button" class="rm-line" data-a="again">اقترح فرشاً آخر</button><button type="button" class="rm-main" data-a="order"></button></div></div>
+<div class="rm-demo"><span>أو جرّب على غرفة جاهزة:</span><button type="button" data-a="demo" data-n="empty"><img src="${options.empty}" alt="">غرفة فارغة</button><button type="button" data-a="demo" data-n="living"><img src="${options.living}" alt="">غرفة جلوس</button><button type="button" data-a="demo" data-n="bed"><img src="${options.bed}" alt="">غرفة نوم</button></div>
+<small>أفضل صورة: قف عند الباب، وأظهر الأرض والجدار المقابل. صورتك تبقى في هاتفك، ولا تُرسل إلى أي مكان.</small><small data-old hidden>نسخة التطبيق التي عندك لا تفتح الكاميرا. افتح الموقع من المتصفح، أو حدّث التطبيق.</small></div>
+<div class="rm-work" hidden><div class="rm-stage"><canvas hidden></canvas><img class="rm-shot" alt="صورة الغرفة"><div class="rm-wait" hidden><span></span><b></b><u><i></i></u><button type="button" data-a="skip" hidden>تخطَّ التحليل</button></div><button type="button" class="rm-peek" data-a="peek" aria-pressed="false" hidden>قبل</button><button type="button" class="rm-save" data-a="save" hidden>احفظ الصورة</button><p class="rm-tip" hidden></p></div>
+<div class="rm-panel"><div class="rm-looks" role="group" aria-label="الجو"></div><p class="rm-why" role="status"></p><ul class="rm-items"></ul><p class="rm-note" hidden>المقاسات في الصورة تقريبية، والأغراض الصغيرة فوق الطاولات للعرض فقط.</p></div>
+<div class="rm-foot" hidden><p class="rm-ship"></p><button type="button" class="rm-line" data-a="again">تصميم آخر</button><button type="button" class="rm-main" data-a="order"></button></div></div>
 <div class="rm-choose" hidden><div class="rm-top"><button type="button" data-a="back" aria-label="رجوع"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button><b></b></div><ul></ul></div>
 <input type="file" accept="image/*" capture="environment" hidden data-cam><input type="file" accept="image/*" hidden data-file></dialog>`);
     if (!document.getElementById('rm-css')) { const s = document.createElement('style'); s.id = 'rm-css'; s.textContent = CSS; document.head.append(s); }
     document.body.append(this.d);
     this.q = (s) => this.d.querySelector(s); this.view = this.q('.rm-stage canvas');
     this.d.addEventListener('click', (e) => this.click(e)); this.d.addEventListener('change', (e) => this.change(e));
-    this.q('.rm-turn input').addEventListener('input', (e) => { this.turn = e.target.value * Math.PI / 180; this.soon(); });
     this.d.addEventListener('cancel', (e) => { if (!this.q('.rm-choose').hidden) { e.preventDefault(); this.q('.rm-choose').hidden = true; } });
     this.d.addEventListener('close', () => { document.documentElement.style.overflow = ''; });
-    this.drag(); const old = /RAStoreApp\/2(?!\.)/.test(navigator.userAgent); if (old) { this.q('[data-old]').hidden = false; this.q('[data-a="shoot"]').hidden = true; this.q('[data-a="gallery"]').hidden = true; }
+    const old = /RAStoreApp\/2(?!\.)/.test(navigator.userAgent); if (old) { this.q('[data-old]').hidden = false; this.q('[data-a="shoot"]').hidden = true; this.q('[data-a="gallery"]').hidden = true; }
   }
 
   open() { this.d.showModal(); document.documentElement.style.overflow = 'hidden'; this.goods(); }
@@ -152,30 +186,33 @@ class Room {
     else if (a === 'skip') this.skip?.();
     else if (a === 'again') this.suggest(1);
     else if (a === 'look') this.furnish(Number(b.dataset.n));
-    else if (a === 'order') this.phase === 'ask' ? this.suggest(0) : this.order(b);
+    else if (a === 'order') this.order(b);
+    else if (a === 'peek') { const on = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', on); b.textContent = on ? 'بعد' : 'قبل'; this.q('.rm-shot').src = on ? this.shots.before : this.shots.after; }
+    else if (a === 'save') this.save();
     else if (a === 'swap') this.choose(b.dataset.k);
     else if (a === 'drop') { const k = b.dataset.k; this.pick[k].off = !this.pick[k].off; this.paint([this.pick[k].part]); this.cards(); }
-    else if (a === 'take') { this.set(this.choosing, b.dataset.h); this.q('.rm-choose').hidden = true; this.paint([this.pick[this.choosing].part]).then(() => this.cards()); }
+    else if (a === 'take') { this.q('.rm-choose').hidden = true; this.set(this.choosing, b.dataset.h); if (FUR[b.dataset.h]) this.arrange(); this.paint(LAYERS).then(() => this.cards()); }
+    else if (a === 'near' || a === 'all') { this.near = a === 'near'; for (const p of Object.values(this.pick)) p.off = this.near && !p.p.c; this.paint(LAYERS); this.cards(); }
     else if (a === 'back') this.q('.rm-choose').hidden = true;
   }
 
   change(e) {
     const t = e.target;
     if (t.type === 'file' && t.files[0]) { this.photo(t.files[0]); t.value = ''; }
-    else if (t.tagName === 'SELECT') { const p = this.pick[t.dataset.k]; p.i = Number(t.value); if (p.part === 'rug') this.paint(['rug']); this.cards(); }
+    else if (t.tagName === 'SELECT') { const p = this.pick[t.dataset.k]; p.i = Number(t.value); if (p.part === 'art') this.arrange(); if (p.part === 'rug' || p.part === 'art') this.paint([p.part]); this.cards(); }
   }
 
   async photo(file) {
     let img; try { img = await createImageBitmap(file, { imageOrientation: 'from-image' }); } catch { try { img = await picture(URL.createObjectURL(file)); } catch { return this.say('لم نستطع فتح هذه الصورة. جرّب صورة أخرى.'); } }
     this.begin(img); this.exact = null; const job = this.job = Date.now();
-    try { await this.think(job); } catch (err) { console.warn('room', err); if (this.job === job) this.byHand('لم يكتمل التحليل. اسحب السجادة إلى مكانها، وسنكمل الباقي.'); if (location.hash.includes('room-ai')) this.q('.rm-why').textContent = String(err?.stack || err).slice(0, 500); }
+    try { await this.think(job); } catch (err) { console.warn('room', err); if (this.job === job) this.byHand('لم نقرأ الغرفة بدقة. إن لم تعجبك النتيجة فجرّب صورة تظهر فيها الأرض والجدار.'); if (location.hash.includes('room-ai')) this.q('.rm-why').textContent = String(err?.stack || err).slice(0, 500); }
   }
 
   async demo(name) {
     const [img, map] = await Promise.all([picture(this.o[name]), picture(this.o[name + 'Map'])]); this.begin(img); const job = this.job = Date.now();
     const { mw, mh } = this, d = pixels(map, mw, mh).data, cls = new Uint8Array(mw * mh), T = [0, 1, 2, 3, 4, 5, 6, 10, 10, 10, 7, 9, 10];
     for (let i = 0; i < cls.length; i++) cls[i] = T[Math.round(d[i * 4] / 20)] ?? 10;
-    this.exact = name === 'living' ? [0.7222, 1.46, 0.2313, -0.0356] : [0.7222, 1.5, 0.2421, -0.0605];
+    this.exact = name !== 'bed' ? [0.7222, 1.46, 0.2313, -0.0356] : [0.7222, 1.5, 0.2421, -0.0605];
     this.wait('نقرأ الغرفة…', 0.6); await new Promise((r) => setTimeout(r, 700)); if (this.job !== job) return; this.cls = cls; this.found();
   }
 
@@ -184,8 +221,8 @@ class Room {
     this.base = make(this.W, this.H); const x = this.base.getContext('2d', { willReadFrequently: true }); x.imageSmoothingQuality = 'high'; x.drawImage(img, 0, 0, this.W, this.H);
     this.px = x.getImageData(0, 0, this.W, this.H).data; const s = pixels(this.base, this.mw, this.mh).data, n = this.mw * this.mh; this.lum = new Float32Array(n); this.small = s;
     for (let i = 0; i < n; i++) this.lum[i] = (0.3 * s[i * 4] + 0.59 * s[i * 4 + 1] + 0.11 * s[i * 4 + 2]) / 255;
-    this.view.width = this.W; this.view.height = this.H; this.layer = {}; this.pick = {}; this.phase = ''; this.turn = 0; this.q('.rm-turn input').value = 0; this.show();
-    this.q('.rm-start').hidden = true; this.q('.rm-work').hidden = false; this.q('[data-a="new"]').hidden = false; for (const s_ of ['.rm-looks', '.rm-items']) this.q(s_).innerHTML = ''; this.q('.rm-why').textContent = ''; this.q('.rm-foot').hidden = true; this.q('.rm-peek').hidden = true; this.q('.rm-turn').hidden = true; this.q('.rm-tip').hidden = true;
+    this.view.width = this.W; this.view.height = this.H; this.layer = {}; this.pick = {}; this.phase = ''; this.lit = this.litWall = this.low = this.sheet = this.hub = this.spot = null; this.blind = this.near = false; this.look = -1; this.ranks = null; for (const u of Object.values(this.shots || {})) URL.revokeObjectURL(u); this.shots = {}; this.q('.rm-shot').src = this.base.toDataURL('image/jpeg', 0.8);
+    this.q('.rm-start').hidden = true; this.q('.rm-work').hidden = false; this.q('[data-a="new"]').hidden = false; for (const s_ of ['.rm-looks', '.rm-items']) this.q(s_).innerHTML = ''; this.q('.rm-why').textContent = ''; this.q('.rm-foot').hidden = true; this.q('.rm-peek').hidden = true; this.q('.rm-save').hidden = true; this.q('.rm-note').hidden = true; this.q('.rm-tip').hidden = true;
   }
 
   wait(text, part, skip) { const w = this.q('.rm-wait'); w.hidden = !text; if (!text) return; w.querySelector('b').textContent = text; w.querySelector('i').style.width = `${Math.round((part || 0) * 100)}%`; w.querySelector('button').hidden = !skip; }
@@ -211,20 +248,17 @@ class Room {
     let edge = []; for (let i = 0; i < cls.length; i++) if (cls[i]) { const x = i % mw; if (x > 0 && !cls[i - 1] || x < mw - 1 && !cls[i + 1] || i >= mw && !cls[i - mw] || i + mw < cls.length && !cls[i + mw]) edge.push(i); }
     while (edge.length) { const next = []; for (const i of edge) { const x = i % mw; for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw, i + mw]) if (j >= 0 && j < cls.length && !cls[j]) { cls[j] = cls[i]; next.push(j); } } edge = next; }
     this.cls = cls; let floor = 0; for (const v of cls) if (v === 1) floor++;
-    if (floor < cls.length * 0.025) return this.byHand('لم نجد الأرض في الصورة. اسحب السجادة إلى مكانها.');
+    if (floor < cls.length * 0.025) return this.byHand('لم نجد الأرض في الصورة. جرّب صورة تظهر فيها الأرض والجدار المقابل.');
     this.found();
   }
 
-  byHand(text) { const { mw, mh } = this; this.cls = new Uint8Array(mw * mh); for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) this.cls[y * mw + x] = y > mh * 0.62 ? 1 : 2; this.hand = true; this.found(); this.say(text); }
+  byHand(text) { const { mw, mh } = this; this.cls = new Uint8Array(mw * mh); for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) this.cls[y * mw + x] = y > mh * 0.62 ? 1 : 2; this.hand = this.blind = true; this.found(); this.say(text); setTimeout(() => this.say(''), 6000); }
 
   found() {
     this.wait(''); const { mw, mh, cls } = this, n = mw * mh, f = new Float32Array(n), w = new Float32Array(n); if (!this.hand) this.say('');
     for (let i = 0; i < n; i++) { f[i] = cls[i] === 1 ? 1 : 0; w[i] = cls[i] === 2 || cls[i] === 3 || cls[i] === 4 || cls[i] === 8 ? 1 : 0; }
     const r = Math.max(3, Math.round(mw / 110)); this.floor = this.exact ? box(f, mw, mh, 1) : guided(this.lum, f, mw, mh, r, 4e-4); this.wall = this.exact ? box(w, mw, mh, 1) : guided(this.lum, w, mw, mh, r, 4e-4); this.hand = false;
-    this.camera(); this.things(); this.phase = 'ask';
-    const seen = [['couch', 'كنبة'], ['bed', 'سرير']].filter(([k]) => this[k]).map((x) => x[1]); if (this.windows.length) seen.push(this.windows.length > 1 ? `${this.windows.length} نوافذ` : 'نافذة');
-    this.q('.rm-why').textContent = seen.length ? `وجدنا في غرفتك: الأرض، ${seen.join('، ')}.` : 'وجدنا أرض الغرفة.';
-    this.q('.rm-foot').hidden = false; this.q('[data-a="again"]').hidden = true; this.q('[data-a="order"]').textContent = 'افرش الغرفة';
+    this.camera(); this.things(); this.phase = 'ask'; this.suggest(0);
   }
 
   /* Where the camera stands: the far edge of the floor is taken to be about four metres away. */
@@ -267,42 +301,125 @@ class Room {
     this.tone = { wall: mean([2]), floor: mean([1]), soft: mean(this.couch ? [5] : [7]) };
   }
 
+  /* Axes of the room: u runs along the back wall, w goes into the room. */
+  world(u, w) { const c = Math.cos(this.axis), s = Math.sin(this.axis); return [u * c - w * s, u * s + w * c]; }
+  axes(X, Z) { const c = Math.cos(this.axis), s = Math.sin(this.axis); return [X * c + Z * s, Z * c - X * s]; }
+  dot(u, w, up = 0) { const [X, Z] = this.world(u, w); return this.point(X, Z, up); }
+  edge(px, w) { const k = this.cam, q = (px - k.x) / k.f, c = Math.cos(this.axis), s = Math.sin(this.axis); return (w * s + q * (w * c * k.c + k.h * k.s)) / (c - q * s * k.c); }
+
+  /* The back wall, the side walls, and the stretches of wall with nothing in front of them. */
+  walls() {
+    const { mw, mh, cls, W } = this, line = new Array(mw).fill(null), bins = {};
+    for (let x = 1; x < mw - 1; x++) {
+      let y = -1; for (let j = Math.round(mh * 0.2); j < mh - 4; j++) if (cls[j * mw + x] === 1 && cls[(j + 3) * mw + x] === 1) { y = j; break; } if (y < 2) continue;
+      let solid = 0, pane = 0; const up = Math.round(mh * 0.06); for (let k = 1; k <= up; k++) { const c = cls[Math.max(0, y - k) * mw + x]; if (c === 2 && k < 7) solid++; if (c === 4 || c === 8) pane++; } if (pane > up * 0.35) solid = 0; else pane = 0;
+      const g = this.ground(x * 2, y * 2); if (!g || g[1] > 8) continue; const [u, w] = this.axes(...g); line[x] = { u, w, free: solid > 3, pane: pane > 2 };
+      if (solid > 3 || pane > 2) { const b = Math.round(w * 10); bins[b] = (bins[b] || 0) + 1; }
+    }
+    let best = 0, top = 0; for (const b of Object.keys(bins).map(Number)) { const n = (bins[b] || 0) + (bins[b - 1] || 0) + (bins[b + 1] || 0); if (n > top) { top = n; best = b / 10; } }
+    const an = this.anchor ? this.axes((this.anchor.l + this.anchor.r) / 2, this.anchor.z)[1] : 0; let back = best;
+    if (top > mw * 0.08 && best > 1.6) { let n = 0, sum = 0; for (const p of line) if (p && (p.free || p.pane) && Math.abs(p.w - best) < 0.16) { n++; sum += p.w; } back = sum / n; } else back = clamp(an ? an + (this.bed ? 2 : 0.95) : this.deep, 2.3, 4.6);
+    if (an && this.couch && back < an + 0.6) back = an + 0.9;
+    let left = this.edge(W * 0.012, back - 0.5), right = this.edge(W * 0.988, back - 0.5); const L = [], R = [];
+    line.forEach((p, x) => { if (p && (p.free || p.pane) && p.w < back - 0.3 && p.w > back - 1.6) (x < mw / 2 ? L : R).push(p.u); }); L.sort((a, b) => b - a); R.sort((a, b) => a - b);
+    if (L.length > 6) left = Math.max(left, L[Math.floor(L.length * 0.1)] + 0.05); if (R.length > 6) right = Math.min(right, R[Math.floor(R.length * 0.1)] - 0.05);
+    const free = [], panes = []; let run = null, gap = 0;
+    for (let u = left; u <= right; u += 0.04) {
+      const x = clamp(Math.round(this.dot(u, back)[0] / 2), 1, mw - 2), p = line[x] || line[x - 1] || line[x + 1], ok = p ? p.free && Math.abs(p.w - back) < 0.45 : !!this.blind; if (p?.pane) panes.push(u);
+      if (ok) { run ??= [u, u]; run[1] = u; gap = 0; } else if (run && ++gap > 2) { free.push(run); run = null; }
+    }
+    if (run) free.push(run); return { back, left, right, free: free.length ? free : this.blind ? [[left, right]] : [], panes };
+  }
+
+  /* True when a piece this wide can stand here: its front edge is on open floor, inside the picture. */
+  clear(u, w, wide) { const { W, H, mw, cls } = this; for (const k of [-0.42, 0, 0.42]) { const [x, y] = this.dot(u + k * wide, w); if (x < W * 0.01 || x > W * 0.99 || y > H * 0.985 || cls[Math.min(this.mh - 1, Math.round(y / 2) + 1) * mw + clamp(Math.round(x / 2), 0, mw - 1)] !== 1) return false; } return true; }
+  /* Share of a rectangle on the back wall that really is wall. */
+  bare(u0, u1, h0, h1) { const { W, H, mw, mh, cls, plan } = this; let n = 0, ok = 0; for (let i = 0; i <= 10; i++) for (let j = 0; j <= 10; j++) { const [x, y] = this.dot(u0 + (u1 - u0) * i / 10, plan.back, h0 + (h1 - h0) * j / 10); n++; if (x > 2 && x < W - 2 && y > 2 && y < H - 2 && cls[clamp(y >> 1, 0, mh - 1) * mw + clamp(x >> 1, 0, mw - 1)] === 2) ok++; } return ok / n; }
+
+  /* Decides once where every piece stands. Nothing moves afterwards. */
+  arrange() {
+    const P = this.pick, p = this.plan = this.walls(), B = p.back, F = (k) => FUR[P[k]?.p.h], gone = []; for (const k in P) if (P[k].part === 'stand' || P[k].part === 'art') P[k].at = null;
+    const put = (k, u, w, more) => { P[k].at = { u, w, flip: u > (p.left + p.right) / 2 && u > 0.25, ...more }; return true; }, side = p.panes.length ? (p.panes[p.panes.length >> 1] > (p.left + p.right) / 2 ? 1 : -1) : 1; this.side = side;
+    const segs = p.free.map(([a, b]) => ({ a, b, n: b - a })).sort((x, y) => y.n - x.n); let hub, front, top;
+    const row = (seg, main, extras, order) => {
+      const used = main ? [main] : []; let sum = main ? F(main).w : 0; for (const k of extras) { const f = F(k); if (f && P[k].at === null && sum + f.w + 0.07 * used.length <= seg.n + 0.12) { used.push(k); sum += f.w; } }
+      const line = order.filter((k) => used.includes(k)), gap = clamp((seg.n - sum) / (line.length + 1), 0.03, 0.2); let u = seg.a + Math.max(0.02, (seg.n - sum - gap * (line.length - 1)) * 0.42); if (side < 0) line.reverse();
+      for (const k of line) { const f = F(k); put(k, u + f.w / 2, B - f.d * (k === main ? 1.04 : 0.98)); if (k !== main && !this.blind && !this.clear(u + f.w / 2, B - f.d * 0.98, f.w * (f.n ? 0.5 : 1))) P[k].at = null; u += f.w + gap; }
+    };
+    if (this.bed && this.anchor) {
+      const [ul, wf] = this.axes(this.anchor.l, this.anchor.z), [ur] = this.axes(this.anchor.r, this.anchor.z); hub = (ul + ur) / 2; front = wf; top = 1.28;
+      const tables = segs.flatMap((s) => [[s, s.b - ul < 0.7 ? -1 : 0], [s, s.a - ur > -0.7 ? 1 : 0]]).filter(([s, d]) => d && s.n > 0.4 && (d < 0 ? s.b < ul + 0.6 : s.a > ur - 0.6)); let n = 0;
+      if (!this.has(6, 0.0025)) for (const [s, d] of tables) { const k = n ? 'bedside2' : 'bedside', f = F(k); if (!f || P[k].at) continue; const u = d < 0 ? s.b - f.w / 2 - 0.03 : s.a + f.w / 2 + 0.03; if (this.clear(u, B - f.d, f.w)) { put(k, u, B - f.d); n++; if (d < 0) s.b = u - f.w / 2; else s.a = u + f.w / 2; s.n = s.b - s.a; } }
+      for (const s of segs.sort((x, y) => y.n - x.n)) if (s.n > 0.42) row(s, null, ['lamp', 'plant', 'store'], ['store', 'plant', 'lamp']);
+      const k = 'seat', f = F(k); if (f) for (const [u, w] of [[ur + f.w * 0.62, front + 0.35], [ul - f.w * 0.62, front + 0.35], [ur + f.w * 0.6, front - 0.15], [ul - f.w * 0.6, front - 0.15]]) if (this.clear(u, w, f.w) && u - f.w / 2 > p.left - 0.2 && u + f.w / 2 < p.right + 0.35) { put(k, u, w); break; }
+      if (F('stool') && !P.seat?.at) for (const u of [hub + 0.45, hub - 0.45]) if (this.clear(u, front - 0.42, 0.42)) { put('stool', u, front - 0.42); break; }
+    } else {
+      if (this.couch && this.anchor) { const [ul, wf] = this.axes(this.anchor.l, this.anchor.z), [ur] = this.axes(this.anchor.r, this.anchor.z); hub = (ul + ur) / 2; front = wf; top = 0.98; this.reach = [ul, ur]; for (const s of segs) if (s.n > 0.42) row(s, null, ['lamp', 'plant', 'store', 'side'], ['plant', 'store', 'side', 'lamp']); }
+      else {
+        const s = segs[0], f = F('sofa'); if (s && s.n > f.w * 0.92) { row(s, 'sofa', ['lamp', 'plant', 'side', 'store'], ['plant', 'sofa', 'side', 'lamp', 'store']); hub = P.sofa.at.u; front = P.sofa.at.w; top = 1.12; for (const q of segs.slice(1)) if (q.n > 0.45) row(q, null, ['store', 'plant', 'lamp'], ['plant', 'store', 'lamp']); }
+        else { for (const u of [0, -0.4, 0.4]) if (!P.sofa.at && this.clear(u, B - f.d - 0.25, f.w)) put('sofa', u, B - f.d - 0.25); hub = P.sofa.at?.u ?? this.mid[0]; front = P.sofa.at?.w ?? B - 1.1; top = 1.12; for (const q of segs) if (q.n > 0.42) row(q, null, ['lamp', 'plant', 'store'], ['plant', 'store', 'lamp']); }
+        this.reach = P.sofa.at ? [hub - f.w / 2, hub + f.w / 2] : [hub - 0.7, hub + 0.7];
+      }
+      const t = F('table'), z = F('seat'); if (t && !this.has(6)) for (const [du, dw] of [[0.2, 1.02], [-0.1, 1.0], [0.1, 0.82], [0.1, 0.62], [-0.35, 0.7]]) if (this.clear(hub + du * side, front - dw, t.w)) { put('table', hub + du * side, front - dw, { flip: side < 0 }); break; }
+      if (z) for (const [d, dw] of [[side, 0.15], [side, 0.55], [-side, 0.35], [side, 0.95], [-side, 0.9]]) { const u = d > 0 ? this.reach[1] + z.w * 0.68 : this.reach[0] - z.w * 0.68, w = front - dw; if (this.clear(u, w, z.w * 0.96) && this.apart(u, w, z, 'seat')) { put('seat', u, w, { flip: d > 0 }); break; } }
+      if (F('stool')) for (const [d, dw] of [[side * 1.08, 1.35], [side * 0.95, 1.05], [-side * 0.95, 1.2], [side * 0.95, 0.6], [-side * 0.95, 0.6]]) { const u = hub + d, w = front - dw; if (!P.stool.at && this.clear(u, w, 0.5) && this.apart(u, w, F('stool'), 'stool')) put('stool', u, w); }
+    }
+    this.hub = [hub, front];
+    /* wall pictures above the seat or the bed, then the mirror */
+    const list = ['art1', 'art2', 'art3'].filter((k) => P[k]); let done = null;
+    for (let n = list.length; n > 0 && !done; n--) { const m = list.slice(0, n).map((k) => this.meters(P[k].p.v[P[k].i])), sum = m.reduce((a, v) => a + v[0], 0) + 0.09 * (n - 1), tall = Math.max(...m.map((v) => v[1])), mid = Math.max(1.55, top + 0.16 + tall / 2); for (const d of [0, 0.1, -0.1, 0.22, -0.22, 0.36, -0.36, 0.5, -0.5]) { const c = hub + d; if (mid + tall / 2 < 2.5 && c - sum / 2 > p.left + 0.05 && c + sum / 2 < p.right - 0.05 && this.bare(c - sum / 2 - 0.05, c + sum / 2 + 0.05, mid - tall / 2 - 0.05, mid + tall / 2 + 0.05) > 0.955) { let u = c - sum / 2; list.slice(0, n).forEach((k, i) => { P[k].at = { u: u + m[i][0] / 2, up: mid, w: m[i][0], h: m[i][1] }; u += m[i][0] + 0.09; }); done = [c - sum / 2, c + sum / 2]; break; } } }
+    if (P.mirror) { const s = P.store?.at?.u, tries = [s, done && done[0] - 0.42, done && done[1] + 0.42, hub - 1.1, hub + 1.1, done ? null : hub].filter((u) => u !== null && u !== undefined && u > p.left + 0.26 && u < p.right - 0.26); for (const u of tries) if (!(done && u > done[0] - 0.28 && u < done[1] + 0.28) && this.bare(u - 0.24, u + 0.24, 1.36, 1.86) > 0.955) { const high = ['plant', 'lamp'].some((k) => P[k]?.at && Math.abs(P[k].at.u - u) < 0.5) ? 1.86 : 1.61; if (this.bare(u - 0.24, u + 0.24, high - 0.25, high + 0.25) > 0.955) { P.mirror.at = { u, up: high, w: 0.42 }; break; } } }
+    for (const k in P) if ((P[k].part === 'stand' || P[k].part === 'art') && !P[k].at) gone.push(k); for (const k of gone) delete P[k];
+  }
+  has(id, least = 0.008) { const { cls } = this; let n = 0; for (const v of cls) if (v === id) n++; return n > cls.length * least; }
+  apart(u, w, f, me) { for (const k in this.pick) { const a = this.pick[k].at; if (!a || k === me || this.pick[k].part !== 'stand') continue; const g = FUR[this.pick[k].p.h]; if (Math.abs(a.u - u) < (g.w + f.w) * 0.42 && Math.abs(a.w - w) < 0.55) return false; } return true; }
+
   async suggest(step) {
-    const go = this.q('[data-a="order"]'); go.disabled = true; try { await this.goods(); } catch { go.disabled = false; return this.say('تعذّر فتح المنتجات. تأكد من الإنترنت ثم حاول مرة أخرى.'); } go.disabled = false;
+    try { await this.goods(); } catch { this.wait(''); return this.say('تعذّر فتح المنتجات. تأكد من الإنترنت ثم حاول مرة أخرى.'); }
     if (step || this.look >= 0 && this.ranks) { this.rank = ((this.rank || 0) + 1) % this.ranks.length; return this.furnish(this.ranks[this.rank]); }
     const t = this.tone, sat = (c) => c ? Math.max(...c) - Math.min(...c) : 0, lead = sat(t.soft) > 38 ? t.soft : null, warm = t.wall ? t.wall[0] - t.wall[2] : 8;
     this.ranks = LOOKS.map((l, i) => { const c = rgb(l[1]); let s = rnd() * 26; if (lead) s += Math.hypot(c[0] - lead[0], c[1] - lead[1], c[2] - lead[2]) * 0.5; s += Math.abs((c[0] - c[2]) - warm * 2.2) * 0.12; if (!RUG[l[2]].q) s += 14; return [s, i]; }).sort((a, b) => a[0] - b[0]).map((x) => x[1]);
     this.rank = 0; await this.furnish(this.ranks[0]);
   }
 
-  set(key, handle) { const part = key.replace(/\d$/, ''), p = this.stock[part].find((q) => q.h === handle); if (!p) return false; this.pick[key] = { part, p, i: this.size(part, p), off: false }; return true; }
+  set(key, handle) { const part = FUR[handle] ? (FUR[handle].k === 'art' || FUR[handle].k === 'mirror' ? 'art' : 'stand') : key.replace(/\d$/, ''), p = this.stock[part].find((q) => q.h === handle); if (!p) return false; this.pick[key] = { part, p, i: this.size(part, p), off: false }; return true; }
   meters(v) { const m = String(v[1]).match(/(\d+)\s*[×xX*]\s*(\d+)/); if (m) return [m[1] / 100, m[2] / 100]; const d = String(v[1]).match(/(\d{2,3})/); return d ? [d[1] / 100, d[1] / 100] : [1.2, 1.7]; }
   size(part, p) {
     if (part === 'rug') { let best = 0, gap = 9; p.v.forEach((v, i) => { const long = Math.max(...this.meters(v)), want = clamp(this.room * 0.72, 1.2, 2.6), d = Math.abs(long - want); if (d < gap) { gap = d; best = i; } }); return best; }
     if (part === 'curtain') { let best = 0, gap = 9; const g = this.windows[0]; const tall = g ? 2.45 : 2.4; p.v.forEach((v, i) => { const d = Math.abs(this.meters(v)[1] - tall); if (d < gap) { gap = d; best = i; } }); return best; }
+    if (part === 'art') { const want = this.bed ? 50 : 40; let best = 0, gap = 1e3; p.v.forEach((v, i) => { const d = Math.abs(this.meters(v)[0] * 100 - want); if (d <= gap) { gap = d; best = i; } }); return best; }
+    if (part === 'stand') return p.v.length > 1 ? p.v.length - 1 : 0;
     return p.v.length > 2 ? 1 : 0;
   }
   count(k) { const p = this.pick[k]; return p.part === 'curtain' ? 2 * Math.max(1, this.windows.length) : 1; }
 
   async furnish(n) {
-    const l = LOOKS[n], old = this.pick; this.look = n; this.pick = {}; const any = (k, h) => this.set(k, h) || this.set(k, this.stock[k.replace(/\d$/, '')][Math.floor(rnd() * this.stock[k.replace(/\d$/, '')].length)]?.h);
-    any('rug', l[2]); if (this.windows.length) any('curtain', l[3]); if (this.couch) { any('cushion1', l[4]); any('cushion2', l[5]); } if (this.bed) { any('bed', l[6]); any('throw', l[7]); }
-    for (const k in this.pick) if (old[k]?.off) this.pick[k].off = true;
+    const l = LOOKS[n], t = SETS[n], old = this.pick; this.look = n; this.pick = {}; const any = (k, h) => this.set(k, h) || this.set(k, this.stock[k.replace(/\d$/, '')][Math.floor(rnd() * this.stock[k.replace(/\d$/, '')].length)]?.h), piece = (k, h, kind) => this.set(k, h) || this.set(k, this.stock.stand.concat(this.stock.art).find((p) => FUR[p.h].k === kind)?.h);
+    this.wait('نرتّب الأثاث في غرفتك…', 0.9); await frame(); this.lit = this.litWall = null;
+    if (this.bed) { piece('bedside', t[4], 'bedside'); piece('bedside2', t[4], 'bedside'); piece('seat', t[1], 'sofa'); piece('stool', t[5], 'stool'); }
+    else { if (!this.couch) piece('sofa', t[0], 'sofa'); piece('seat', t[1], 'sofa'); piece('table', t[2], 'table'); piece('side', t[3], 'side'); piece('stool', t[5], 'stool'); }
+    piece('lamp', 'floor-lamp-drum-black', 'lamp'); piece('plant', 'olive-tree-150', 'plant'); piece('store', 'storage-cabinet-cream', 'store'); piece('mirror', t[6], 'mirror'); t[7].split(' ').forEach((c, i) => piece(`art${i + 1}`, `canvas-${c}`, 'art'));
+    this.arrange(); any('rug', l[2]); this.spot = null; if (this.windows.length) any('curtain', l[3]); if (this.couch) { any('cushion1', l[4]); any('cushion2', l[5]); } if (this.bed) { any('bed', l[6]); any('throw', l[7]); }
+    for (const k in this.pick) this.pick[k].off = this.near ? !this.pick[k].p.c : !!old[k]?.off;
     this.q('.rm-looks').innerHTML = this.ranks.map((i) => `<button type="button" data-a="look" data-n="${i}" aria-pressed="${i === n}"><i style="background:#${LOOKS[i][1]}"></i>${LOOKS[i][0]}</button>`).join('');
     this.q('.rm-looks [aria-pressed="true"]').scrollIntoView({ block: 'nearest', inline: 'center' });
-    this.wait('نفرش الغرفة…', 0.9); await frame(); await this.paint(['bed', 'throw', 'rug', 'curtain', 'cushion']); this.wait(''); this.phase = 'done';
-    this.q('.rm-peek').hidden = false; this.q('.rm-peek').style.right = `${(this.q('.rm-stage').clientWidth - this.view.clientWidth) / 2 + 12}px`; this.q('.rm-turn').hidden = !this.pick.rug; this.q('[data-a="again"]').hidden = false; this.say('اسحب السجادة بإصبعك لتحريكها'); clearTimeout(this.hush); this.hush = setTimeout(() => this.say(''), 3600);
-    const s = this.tone.soft, name = LOOKS[n][0]; this.q('.rm-why').textContent = `جو «${name}»: ${s && this.couch ? 'اخترناه ليناسب لون الكنبة والجدار' : this.bed ? 'اخترناه ليناسب السرير والجدار' : 'اخترناه ليناسب ألوان الغرفة'}. كل ما تراه من منتجات المتجر.`; this.cards();
+    await this.paint(LAYERS); this.wait(''); this.phase = 'done'; this.q('.rm-foot').hidden = false; this.q('.rm-note').hidden = false; this.q('.rm-peek').hidden = false; this.q('.rm-save').hidden = /RAStoreApp/.test(navigator.userAgent);
+    const n_ = Object.keys(this.pick).length; this.q('.rm-why').textContent = `هذه غرفتك بجو «${LOOKS[n][0]}»، وفيها ${n_ > 10 ? `${n_} قطعة` : `${n_} قطع`} من منتجات المتجر.`; this.cards();
   }
 
   cards() {
-    const names = { rug: 'سجادة', curtain: 'ستائر', cushion1: 'مخدة', cushion2: 'مخدة ثانية', bed: 'مفرش السرير', throw: 'بطانية' }; let sum = 0, n = 0;
-    this.q('.rm-items').innerHTML = Object.entries(this.pick).map(([k, p]) => { const v = p.p.v[p.i], c = this.count(k), price = dirhams(v[2]) * c; if (!p.off) { sum += price; n += c; }
-      return `<li${p.off ? ' class="off"' : ''}><img src="${p.p.i.replace('width=600', 'width=160')}" alt="" loading="lazy"><div><b>${names[k]}${c > 1 ? ` <bdi>×${c}</bdi>` : ''}</b><span>${esc(p.p.t)}</span>${p.p.v.length > 1 ? `<select data-k="${k}" aria-label="مقاس ${names[k]}">${p.p.v.map((x, i) => `<option value="${i}"${i === p.i ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select>` : ''}</div><strong><bdi>${price}</bdi> درهم</strong><p><button type="button" data-a="swap" data-k="${k}">غيّر</button><button type="button" data-a="drop" data-k="${k}">${p.off ? 'أعِدها' : 'أزِلها'}</button></p></li>`; }).join('');
-    const b = this.q('[data-a="order"]'); b.disabled = !n; b.innerHTML = `اطلب كل ما في الصورة · <bdi>${sum}</bdi> درهم`;
+    const order = Object.keys(NAMES), names = NAMES; let sum = 0, n = 0, grams = 0, near = 0, far = 0;
+    this.q('.rm-items').innerHTML = Object.entries(this.pick).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([k, p]) => { const v = p.p.v[p.i], c = this.count(k), price = dirhams(v[2]) * c; if (!p.off) { sum += price; n += c; if (p.p.c) near++; else { far++; grams += (v[4] || 0) * c; } }
+      return `<li${p.off ? ' class="off"' : ''}><img src="${p.p.i.replace('width=600', 'width=160')}" alt="" loading="lazy"><div><b>${names[k]}${c > 1 ? ` <bdi>×${c}</bdi>` : ''}</b><span>${esc(p.p.t)}</span><em${p.p.c ? ' class="rm-near"' : ''}>${p.p.c ? 'يوم إلى 4 أيام، والدفع عند الاستلام' : '10 إلى 18 يوماً'}</em>${p.p.v.length > 1 ? `<select data-k="${k}" aria-label="خيارات ${names[k]}">${p.p.v.map((x, i) => `<option value="${i}"${i === p.i ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select>` : ''}</div><strong><bdi>${price}</bdi> درهم</strong><p><button type="button" data-a="swap" data-k="${k}">غيّر</button><button type="button" data-a="drop" data-k="${k}">${p.off ? 'أعِدها' : 'أزِلها'}</button></p></li>`; }).join('');
+    const ship = Math.round((far ? SHIP.find(([m]) => !m || grams <= m)[1] * 3.6725 : 0) + (near ? 20 : 0)), line = this.q('.rm-ship'), all = Object.values(this.pick); line.hidden = !n;
+    line.innerHTML = far ? `<span>التوصيل داخل الإمارات نحو <b><bdi>${ship}</bdi> درهم</b> لكل ما اخترته</span>${all.some((p) => p.p.c) ? '<button type="button" data-a="near">قطع مخزون الإمارات فقط</button>' : ''}` : `<span>التوصيل <b><bdi>20</bdi> درهماً</b>، وتدفع عند الاستلام</span>${all.some((p) => p.off) ? '<button type="button" data-a="all">أعِد كل القطع</button>' : ''}`;
+    const b = this.q('[data-a="order"]'); b.disabled = !n; b.innerHTML = `أضف الكل إلى السلة · <bdi>${sum}</bdi> درهم`;
   }
 
-  choose(k) { this.choosing = k; const part = this.pick[k].part, box_ = this.q('.rm-choose'); box_.querySelector('b').textContent = `اختر ${PARTS[part][1]}`; box_.querySelector('ul').innerHTML = this.stock[part].map((p) => `<li><button type="button" data-a="take" data-h="${p.h}"${p.h === this.pick[k].p.h ? ' aria-current="true"' : ''}><img src="${p.i.replace('width=600', 'width=240')}" alt="" loading="lazy"><span>${esc(p.t)}</span><b><bdi>${dirhams(p.v[0][2])}</bdi> درهم</b></button></li>`).join(''); box_.hidden = false; box_.querySelector('ul').scrollTop = 0; }
+  choose(k) {
+    this.choosing = k; const part = this.pick[k].part, now = this.pick[k].p.h, kind = FUR[now]?.k, box_ = this.q('.rm-choose'), list = kind ? this.stock[part].filter((p) => FUR[p.h].k === kind) : this.stock[part]; box_.querySelector('b').textContent = `اختر ${NAMES[k]}`;
+    box_.querySelector('ul').innerHTML = list.map((p) => `<li><button type="button" data-a="take" data-h="${p.h}"${p.h === now ? ' aria-current="true"' : ''}><img src="${p.i.replace('width=600', 'width=240')}" alt="" loading="lazy"><span>${esc(p.t)}</span><b><bdi>${dirhams(p.v[0][2])}</bdi> درهم</b></button></li>`).join(''); box_.hidden = false; box_.querySelector('ul').scrollTop = 0;
+  }
 
   async order(b) {
     const items = Object.entries(this.pick).filter(([, p]) => !p.off).map(([k, p]) => ({ id: p.p.v[p.i][0], quantity: this.count(k), properties: { 'من': 'تطبيق فرش الغرفة' } })); if (!items.length) return; b.disabled = true; b.textContent = 'نضيفها إلى السلة…';
@@ -310,14 +427,55 @@ class Room {
   }
 
   /* ---------- drawing ---------- */
-  show(before) { const x = this.view.getContext('2d'); x.drawImage(this.base, 0, 0); if (!before) for (const k of ['bed', 'throw', 'rug', 'curtain', 'cushion']) if (this.layer[k]) x.drawImage(this.layer[k], 0, 0); }
-  soon() { if (this.due) return; this.due = requestAnimationFrame(async () => { await this.paint(['rug']); this.due = 0; }); }
+  show() { const x = this.view.getContext('2d'); x.drawImage(this.base, 0, 0); for (const k of LAYERS) if (this.layer[k]) x.drawImage(this.layer[k], 0, 0); }
   async paint(parts) {
     for (const k of parts) {
-      const on = Object.entries(this.pick).filter(([, p]) => p.part === k && !p.off); if (!on.length) { this.layer[k] = null; continue; }
-      try { this.layer[k] = await this[`draw_${k}`](on.map(([, p]) => p)); } catch (e) { console.warn('room', k, e); this.layer[k] = null; }
+      const on = Object.values(this.pick).filter((p) => p.part === k && !p.off); if (!on.length) { this.layer[k] = null; continue; }
+      try { this.layer[k] = await this[`draw_${k}`](on); } catch (e) { console.warn('room', k, e); this.layer[k] = null; }
     }
-    this.show();
+    this.show(); const file = (c) => new Promise((done) => c.toBlob(done, 'image/jpeg', 0.92)); this.shots ??= {}; this.shots.before ??= URL.createObjectURL(await file(this.base)); if (this.shots.after) URL.revokeObjectURL(this.shots.after);
+    this.still = await file(this.view); this.shots.after = URL.createObjectURL(this.still); const b = this.q('.rm-peek'); b.setAttribute('aria-pressed', 'false'); b.textContent = 'قبل'; const shot = this.q('.rm-shot'); shot.src = this.shots.after; shot.alt = 'غرفتك مفروشة من منتجات المتجر'; await shot.decode?.().catch(() => {});
+  }
+  async save() {
+    const f = new File([this.still], 'ra-room.jpg', { type: 'image/jpeg' }); try { if (navigator.canShare?.({ files: [f] })) return await navigator.share({ files: [f] }); } catch (e) { if (e.name === 'AbortError') return; }
+    const a = document.createElement('a'); a.href = this.shots.after; a.download = 'ra-room.jpg'; a.click();
+  }
+  async sprite(h) { return this.tex[`${h}!`] ??= await picture(this.o.piece(FUR[h].s)); }
+  /* The light of the room as a colour that is multiplied onto each piece. */
+  air() { const w = this.tone.wall || [205, 200, 192], l = (w[0] + w[1] + w[2]) / 3, g = clamp(0.6 + l / 255 * 0.45, 0.58, 1); return w.map((v) => Math.round(clamp(255 * g * (1 + (v / l - 1) * 0.4), 0, 255))); }
+  toned(im, w, h, flip) { const c = make(Math.max(2, w), Math.max(2, h)), x = c.getContext('2d'), put = () => { x.save(); if (flip) { x.translate(c.width, 0); x.scale(-1, 1); } x.drawImage(im, 0, 0, c.width, c.height); x.restore(); }; x.imageSmoothingQuality = 'high'; put(); x.globalCompositeOperation = 'multiply'; x.fillStyle = `rgb(${this.air().join(',')})`; x.fillRect(0, 0, c.width, c.height); x.globalCompositeOperation = 'destination-in'; put(); return c; }
+
+  async draw_art(list) {
+    const { W, H, mw, mh, wall } = this, c = make(W, H), x = c.getContext('2d', { willReadFrequently: true }), L = this.litWall ??= this.light(wall, Math.round(mw / 26)), B = this.plan.back - 0.012, d = -this.side, air = this.air();
+    for (const p of list) {
+      const g = p.at, im = await this.sprite(p.p.h), s = this.dot(g.u, B, g.up); if (!g) continue; x.save(); x.shadowColor = 'rgba(20,13,6,.4)'; x.shadowBlur = 0.045 * s[2]; x.shadowOffsetX = d * 0.012 * s[2]; x.shadowOffsetY = 0.02 * s[2];
+      if (FUR[p.p.h].k === 'mirror') { const w = g.w * s[2], h = w * im.height / im.width; x.drawImage(this.toned(im, w, h), s[0] - w / 2, s[1] - h / 2, w, h); x.restore(); continue; }
+      const cs = [[-1, 1], [1, 1], [1, -1], [-1, -1]].flatMap(([i, j]) => this.dot(g.u + i * g.w / 2, B, g.up + j * g.h / 2).slice(0, 2)); x.fillStyle = '#6b6258'; x.beginPath(); for (let i = 0; i < 8; i += 2) i ? x.lineTo(cs[i], cs[i + 1]) : x.moveTo(cs[i], cs[i + 1]); x.closePath(); x.fill(); x.restore();
+      const xs = [cs[0], cs[2], cs[4], cs[6]], ys = [cs[1], cs[3], cs[5], cs[7]], x0 = clamp(Math.floor(Math.min(...xs)), 0, W - 2), x1 = clamp(Math.ceil(Math.max(...xs)), 1, W), y0 = clamp(Math.floor(Math.min(...ys)), 0, H - 2), y1 = clamp(Math.ceil(Math.max(...ys)), 1, H), w = x1 - x0, h = y1 - y0; if (w < 4 || h < 4) continue;
+      const t = pixels(im, Math.max(8, w * 1.15), Math.max(8, h * 1.15)), T = t.data, tw = t.width, th = t.height, back = undo(square(cs)), out = new ImageData(w, h), D = out.data;
+      for (let y = 0; y < h; y++) for (let i = 0; i < w; i++) { const [u, v] = back(i + x0 + 0.5, y + y0 + 0.5), e = Math.min(u, 1 - u) * w, f = Math.min(v, 1 - v) * h, al = clamp(Math.min(e, f) + 0.5, 0, 1); if (!al) continue; const fx = clamp(u * tw - 0.5, 0, tw - 1.01), fy = clamp(v * th - 0.5, 0, th - 1.01), ix = fx | 0, iy = fy | 0, ax = fx - ix, ay = fy - iy, q = (iy * tw + ix) * 4, o = (y * w + i) * 4, k = Math.pow(clamp(L.out[Math.min(mh - 1, (y + y0) >> 1) * mw + ((i + x0) >> 1)], 0.5, 1.25), 0.85); for (let n = 0; n < 3; n++) D[o + n] = ((T[q + n] * (1 - ax) + T[q + 4 + n] * ax) * (1 - ay) + (T[q + tw * 4 + n] * (1 - ax) + T[q + tw * 4 + 4 + n] * ax) * ay) * k * air[n] / 255; D[o + 3] = 255 * al; }
+      const m = make(w, h); m.getContext('2d').putImageData(out, 0, 0); x.drawImage(m, x0, y0);
+    }
+    return c;
+  }
+
+  /* The lowest point of whatever stands in each column of the photo, so that nearer things stay in front. */
+  lows() { if (this.low) return this.low; const { mw, mh, cls } = this, o = new Int16Array(mw * mh); for (let x = 0; x < mw; x++) { let b = -1; for (let y = mh - 1; y >= 0; y--) { const i = y * mw + x, c = cls[i]; if (c === 1) b = -1; else if (b < 0) b = y; o[i] = c >= 5 && c !== 8 ? b : 0; } } return this.low = o; }
+
+  async draw_stand(list) {
+    const { W, H, mw, mh } = this, c = make(W, H), x = c.getContext('2d'), d = -this.side, low = this.lows(), t = make(W, H), y = t.getContext('2d', { willReadFrequently: true }); list = list.slice().sort((a, b) => b.at.w - a.at.w);
+    for (const p of list) {
+      const g = p.at, f = FUR[p.p.h], im = await this.sprite(p.p.h), b = this.dot(g.u, g.w), w = f.w * b[2], h = w * im.height / im.width, far = W * 4;
+      const pool = (rx, rz, dz, dark, soft, du = 0) => { x.save(); x.shadowColor = `rgba(20,12,5,${dark})`; x.shadowBlur = soft * b[2]; x.shadowOffsetX = far; x.fillStyle = '#000'; x.beginPath(); for (let q = 0; q <= 36; q++) { const e = q / 36 * 6.2832, s = this.dot(g.u + du + Math.cos(e) * rx, Math.max(0.4, g.w + dz + Math.sin(e) * rz)); q ? x.lineTo(s[0] - far, s[1]) : x.moveTo(s[0] - far, s[1]); } x.fill(); x.restore(); };
+      y.shadowColor = 'transparent'; y.clearRect(0, 0, W, H);
+      if (f.o) for (const [ou, oz, rx, rz] of f.o) { const u = g.flip ? -ou : ou; pool(rx * 1.04, rz * 1.1, oz, 0.42, 0.2, u + d * 0.06); pool(rx * 0.9, rz * 0.92, oz, 0.5, 0.06, u); }
+      else if (f.n) { pool(f.w * 0.5, f.d * 0.5, f.d * 0.45, 0.26, 0.16, d * 0.04); pool(f.w * 0.36, f.d * 0.3, f.d * 0.3, 0.2, 0.06); } else { pool(f.w * 0.5, f.d * 0.52, f.d * 0.5, 0.42, 0.2, d * 0.06); pool(f.w * 0.44, f.d * 0.42, f.d * 0.42, 0.55, 0.06); }
+      y.shadowColor = 'rgba(20,12,5,.24)'; y.shadowBlur = 0.1 * b[2]; y.shadowOffsetX = d * 0.05 * b[2]; y.shadowOffsetY = 0.01 * b[2]; y.drawImage(this.toned(im, w, h, g.flip), b[0] - w / 2, b[1] - h, w, h);
+      const x0 = clamp(Math.floor(b[0] - w / 2 - 12), 0, W - 1), x1 = clamp(Math.ceil(b[0] + w / 2 + 12), 1, W), y0 = clamp(Math.floor(b[1] - h - 8), 0, H - 1), y1 = clamp(Math.ceil(b[1] + 12), 1, H), base = b[1] / 2 + 3; let hit = false;
+      if (x1 > x0 && y1 > y0) { const r = y.getImageData(x0, y0, x1 - x0, y1 - y0), D = r.data, rw = x1 - x0; for (let j = 0; j < y1 - y0; j++) for (let i = 0; i < rw; i++) { const l = low[Math.min(mh - 1, (j + y0) >> 1) * mw + ((i + x0) >> 1)]; if (l > base) { D[(j * rw + i) * 4 + 3] = 0; hit = true; } } if (hit) y.putImageData(r, x0, y0); }
+      x.drawImage(t, 0, 0);
+    }
+    return c;
   }
   async image(p) { return this.tex[p.h + '#'] ??= await picture(p.i); }
 
@@ -344,8 +502,8 @@ class Room {
 
   rugPlace() {
     const p = this.pick.rug, v = p.p.v[p.i], d = RUG[p.p.h]; let [a, b] = this.meters(v); if (d.o) b = a; const long = Math.max(a, b), short = Math.min(a, b);
-    if (!this.spot) { const an = this.anchor; if (an) { const under = this.bed ? 0.55 : 0.22; this.spot = [an.x, Math.max(1.0 + short / 2, an.z + under - short / 2)]; } else this.spot = [this.mid[0], clamp(this.mid[1], 1.2 + short / 2, 3.2)]; }
-    return { x: this.spot[0], z: this.spot[1], w: long, h: short, a: this.axis + this.turn };
+    if (!this.spot) { const [u, w] = this.hub || [this.mid[0], this.mid[1] + short / 2]; this.spot = this.world(u + (this.bed ? 0 : 0.1 * (this.side || 1)), Math.max(1.0 + short / 2, w + (this.bed ? 0.55 : 0.12) - short / 2)); }
+    return { x: this.spot[0], z: this.spot[1], w: long, h: short, a: this.axis };
   }
   rugCorners(r) { const c = Math.cos(r.a), s = Math.sin(r.a); return [[-1, 1], [1, 1], [1, -1], [-1, -1]].map(([i, j]) => { const X = i * r.w / 2, Z = j * r.h / 2; return this.point(r.x + X * c - Z * s, Math.max(0.35, r.z + X * s + Z * c)); }); }
 
@@ -448,14 +606,6 @@ class Room {
     for (let y = 0; y < h; y++) { const Y = (y + Y0 + 0.5 - cam.y) / cam.f, dn = Math.max(0.05, Y * cam.c + cam.s), [k, Z] = this.onBed(Y, dn); if (Z < z0 - 0.05 || Z > z1 + 0.05) continue; for (let i = 0; i < w; i++) { const mi = Math.min(mh - 1, (y + Y0) >> 1) * mw + Math.min(mw - 1, (i + X0) >> 1), X = (i + X0 - cam.x) / cam.f * k, wave = 0.018 * Math.sin(X * 7) + 0.01 * Math.sin(X * 19 + 1), e = Math.min(Z - z0 - wave, z1 + wave * 1.4 - Z), al = a[mi] * smooth(0, 0.008, e); if (al < 0.03) continue; const o = (y * w + i) * 4, s = ((y + Y0) * W + i + X0) * 4, l = (0.3 * px[s] + 0.59 * px[s + 1] + 0.11 * px[s + 2]) / 255 / hi, rib = 0.9 + 0.11 * Math.sin(X * 120 + Math.sin(Z * 60) * 0.9), q = ((Math.abs(Z * 170) | 0) % 256 * 256 + (Math.abs(X * 170 + 9000) | 0) % 256) * 4, f = Math.min(1.12, l ** 1.15) * rib * (0.74 + 0.26 * smooth(0, 0.05, e)); D[o] = t.d[q] * f; D[o + 1] = t.d[q + 1] * f; D[o + 2] = t.d[q + 2] * f; D[o + 3] = 255 * al; } }
     const tmp = make(w, h); tmp.getContext('2d').putImageData(im, 0, 0); x.shadowColor = 'rgba(20,14,10,.45)'; x.shadowBlur = W / 160; x.shadowOffsetY = W / 300; x.drawImage(tmp, X0, Y0); return c;
   }
-
-  drag() {
-    const v = this.view; let from = null; const spot = (e) => { const b = v.getBoundingClientRect(); return [(e.clientX - b.left) * this.W / b.width, (e.clientY - b.top) * this.H / b.height]; };
-    v.addEventListener('pointerdown', (e) => { if (this.phase !== 'done' || !this.pick.rug || this.pick.rug.off || !this.poly) return; const [x, y] = spot(e), p = this.poly; let hit = false; for (let i = 0, j = 3; i < 4; j = i++) if ((p[i][1] > y) !== (p[j][1] > y) && x < (p[j][0] - p[i][0]) * (y - p[i][1]) / (p[j][1] - p[i][1]) + p[i][0]) hit = !hit; if (!hit) return; const g = this.ground(x, y); if (!g) return; from = [g[0] - this.spot[0], g[1] - this.spot[1]]; v.setPointerCapture(e.pointerId); e.preventDefault(); });
-    v.addEventListener('pointermove', (e) => { if (!from) return; const [x, y] = spot(e), g = this.ground(x, y); if (!g) return; this.spot = [clamp(g[0] - from[0], -3, 3), clamp(g[1] - from[1], 0.9, Math.min(6, this.deep + 0.6))]; this.soon(); });
-    for (const n of ['pointerup', 'pointercancel']) v.addEventListener(n, () => { from = null; });
-    const b = this.q('.rm-peek'); b.addEventListener('pointerdown', (e) => { b.setPointerCapture(e.pointerId); this.show(true); b.textContent = 'قبل الفرش'; }); for (const n of ['pointerup', 'pointercancel']) b.addEventListener(n, () => { this.show(); b.textContent = 'قبل'; });
-  }
 }
 
 const CSS = `.rm{width:100vw;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;background:#fff;color:var(--color-ink,#11222c);font-family:var(--font-body,inherit);overflow:hidden}.rm::backdrop{background:#11222c}.rm [hidden]{display:none!important}.rm button{font:inherit;color:inherit;cursor:pointer;border:0;background:none;padding:0}.rm button:focus-visible,.rm select:focus-visible,.rm input:focus-visible{outline:2px solid var(--color-ink,#11222c);outline-offset:2px}.rm b,.rm h2,.rm strong{font-family:var(--font-heading,inherit)}
@@ -463,15 +613,15 @@ const CSS = `.rm{width:100vw;height:100dvh;max-width:none;max-height:none;margin
 .rm-start{height:calc(100dvh - 3.25rem);overflow:auto;padding:1rem;display:flex;flex-direction:column;gap:.75rem;max-width:30rem;margin:auto;text-align:center}.rm-start:focus{outline:none}.rm-start h2{margin:.25rem 0 0;font-size:1.625rem;line-height:1.3}.rm-start p{margin:0;font-size:.9375rem;line-height:1.7}.rm-start small{font-size:.8125rem;color:#4a5963;line-height:1.6}
 .rm-pair{position:relative;aspect-ratio:4/3;overflow:hidden;border-radius:1rem;background:#eee}.rm-pair img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 62%}.rm-pair img+img{clip-path:inset(0 0 0 50%);animation:rm-wipe 7s ease-in-out infinite alternate}.rm-pair i{position:absolute;top:0;bottom:0;left:50%;width:3px;margin-left:-1.5px;background:#fff;box-shadow:0 0 8px rgb(0 0 0/.4);animation:rm-line 7s ease-in-out infinite alternate}.rm-pair em{position:absolute;bottom:.625rem;padding:.125rem .75rem;border-radius:99px;background:rgb(17 34 44/.82);color:#fff;font-style:normal;font-size:.8125rem;font-weight:700}.rm-pair em:nth-of-type(1){right:.625rem}.rm-pair em:nth-of-type(2){left:.625rem}@keyframes rm-wipe{0%,12%{clip-path:inset(0 0 0 86%)}88%,to{clip-path:inset(0 0 0 14%)}}@keyframes rm-line{0%,12%{left:86%}88%,to{left:14%}}@media (prefers-reduced-motion:reduce){.rm-pair img+img,.rm-pair i{animation:none}}
 .rm .rm-main{min-height:3.25rem;padding:0 1.25rem;border-radius:.75rem;background:var(--color-sun,#e8b94f);color:var(--color-ink,#11222c);font-weight:700;font-size:1.0625rem}.rm .rm-main:disabled{opacity:.55}.rm .rm-line{min-height:3.25rem;padding:0 1.25rem;border:1.5px solid var(--color-ink,#11222c);border-radius:.75rem;font-weight:700}
-.rm-demo{display:grid;grid-template-columns:1fr 1fr;gap:.625rem;font-size:.875rem;font-weight:700}.rm-demo span{grid-column:1/-1;margin-top:.25rem}.rm-demo button{display:flex;flex-direction:column;gap:.375rem;align-items:center}.rm-demo img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 60%;border-radius:.75rem}
-.rm-work{height:calc(100dvh - 3.25rem);display:flex;flex-direction:column}.rm-stage{position:relative;flex:none;display:flex;justify-content:center;background:#11222c;min-height:12rem}.rm-stage canvas{display:block;max-width:100%;max-height:54dvh;touch-action:pan-y;cursor:grab}
+.rm-note{margin:.75rem 0 0;font-size:.8125rem;line-height:1.7;color:#4a5963}.rm-demo{display:grid;grid-template-columns:repeat(3,1fr);gap:.625rem;font-size:.875rem;font-weight:700}.rm-demo span{grid-column:1/-1;margin-top:.25rem}.rm-demo button{display:flex;flex-direction:column;gap:.375rem;align-items:center}.rm-demo img{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:50% 60%;border-radius:.75rem}
+.rm-work{height:calc(100dvh - 3.25rem);display:flex;flex-direction:column}.rm-stage{position:relative;flex:none;display:flex;justify-content:center;background:#11222c;min-height:12rem}.rm-stage canvas{display:block;max-width:100%;max-height:54dvh}.rm-shot{display:block;max-width:100%;max-height:58dvh;object-fit:contain}
 .rm-wait{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.75rem;padding:1rem;background:rgb(17 34 44/.62);color:#fff;text-align:center}.rm-wait span{width:2.5rem;height:2.5rem;border:3px solid rgb(255 255 255/.35);border-top-color:var(--color-sun,#e8b94f);border-radius:50%;animation:rm-spin 1s linear infinite}@keyframes rm-spin{to{transform:rotate(1turn)}}.rm-wait u{width:min(15rem,70%);height:.375rem;border-radius:9px;background:rgb(255 255 255/.28);overflow:hidden}.rm-wait u i{display:block;height:100%;width:0;background:var(--color-sun,#e8b94f);transition:width .4s}.rm-wait button{min-height:2.75rem;font-size:.875rem;text-decoration:underline;text-underline-offset:4px}
-.rm .rm-peek{position:absolute;top:.75rem;right:.75rem;min-height:2.75rem;padding:0 1rem;border-radius:99px;background:rgb(17 34 44/.82);color:#fff;font-size:.875rem;font-weight:700;touch-action:none;user-select:none}.rm-tip{position:absolute;bottom:.75rem;left:50%;transform:translateX(-50%);margin:0;width:max-content;max-width:88%;padding:.375rem .875rem;border-radius:99px;background:rgb(17 34 44/.86);color:#fff;font-size:.8125rem;text-align:center}
-.rm-panel{flex:1;min-height:0;overflow:auto;padding:.75rem 1rem}.rm-looks{display:flex;gap:.5rem;overflow-x:auto;margin:0 -1rem;padding:0 1rem .125rem;scrollbar-width:none}.rm .rm-looks button{flex:none;display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 .875rem;border:1px solid #d9d4c7;border-radius:99px;font-size:.875rem;font-weight:700}.rm-looks i{width:1.125rem;height:1.125rem;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}.rm .rm-looks [aria-pressed=true]{background:var(--color-ink,#11222c);border-color:var(--color-ink,#11222c);color:#fff}.rm-why{margin:.625rem 0;font-size:.875rem;line-height:1.6}.rm-turn{display:flex;align-items:center;gap:.75rem;min-height:2.75rem;font-size:.875rem;font-weight:700}.rm-turn input{flex:1;accent-color:var(--color-ink,#11222c)}
-.rm-items{list-style:none;margin:0;padding:0}.rm-items li{display:grid;grid-template-columns:3.75rem 1fr auto;gap:.25rem .75rem;align-items:center;padding:.625rem 0;border-top:1px solid #ece8de}.rm-items li.off>:not(p){opacity:.4}.rm-items img{grid-row:1/3;width:3.75rem;height:3.75rem;object-fit:cover;border-radius:.625rem}.rm-items div{display:flex;flex-direction:column;gap:.125rem;min-width:0}.rm-items b{font-size:.9375rem}.rm-items span{font-size:.8125rem;color:#3d4c55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rm-items select{font:inherit;font-size:.8125rem;min-height:2.25rem;max-width:100%;border:1px solid #cfc9ba;border-radius:.5rem;background:#fff;padding:0 .5rem}.rm-items strong{font-size:.9375rem;white-space:nowrap}.rm-items p{grid-column:2/4;margin:0;display:flex;gap:1.25rem}.rm-items p button{min-height:2.5rem;font-size:.875rem;font-weight:700;text-decoration:underline;text-underline-offset:4px}
+.rm .rm-peek{position:absolute;top:.75rem;right:.75rem;min-height:2.75rem;padding:0 1rem;border-radius:99px;background:rgb(17 34 44/.82);color:#fff;font-size:.875rem;font-weight:700;min-width:4.5rem}.rm .rm-save{position:absolute;top:.75rem;left:.75rem;min-height:2.75rem;padding:0 1rem;border-radius:99px;background:rgb(17 34 44/.82);color:#fff;font-size:.875rem;font-weight:700}.rm-tip{position:absolute;bottom:.75rem;left:50%;transform:translateX(-50%);margin:0;width:max-content;max-width:88%;padding:.375rem .875rem;border-radius:99px;background:rgb(17 34 44/.86);color:#fff;font-size:.8125rem;text-align:center}
+.rm-panel{flex:1;min-height:0;overflow:auto;padding:.75rem 1rem}.rm-looks{display:flex;gap:.5rem;overflow-x:auto;margin:0 -1rem;padding:0 1rem .125rem;scrollbar-width:none}.rm .rm-looks button{flex:none;display:inline-flex;align-items:center;gap:.5rem;min-height:2.75rem;padding:0 .875rem;border:1px solid #d9d4c7;border-radius:99px;font-size:.875rem;font-weight:700}.rm-looks i{width:1.125rem;height:1.125rem;border-radius:50%;box-shadow:inset 0 0 0 1px rgb(0 0 0/.12)}.rm .rm-looks [aria-pressed=true]{background:var(--color-ink,#11222c);border-color:var(--color-ink,#11222c);color:#fff}.rm-why{margin:.625rem 0;font-size:.875rem;line-height:1.6}
+.rm-items{list-style:none;margin:0;padding:0}.rm-items li{display:grid;grid-template-columns:3.75rem 1fr auto;gap:.25rem .75rem;align-items:center;padding:.625rem 0;border-top:1px solid #ece8de}.rm-items li.off>:not(p){opacity:.4}.rm-items img{grid-row:1/3;width:3.75rem;height:3.75rem;object-fit:cover;border-radius:.625rem}.rm-items div{display:flex;flex-direction:column;gap:.125rem;min-width:0}.rm-items em{font-style:normal;font-size:.75rem;color:#4a5963}.rm-items .rm-near{color:#0b6b4f;font-weight:700}.rm-ship{grid-column:1/-1;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:0 .75rem;margin:0;font-size:.8125rem;line-height:1.5}.rm-ship button{min-height:2.25rem;font-size:.8125rem;font-weight:700;text-decoration:underline;text-underline-offset:4px}.rm-items b{font-size:.9375rem}.rm-items span{font-size:.8125rem;color:#3d4c55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.rm-items select{font:inherit;font-size:.8125rem;min-height:2.25rem;max-width:100%;border:1px solid #cfc9ba;border-radius:.5rem;background:#fff;padding:0 .5rem}.rm-items strong{font-size:.9375rem;white-space:nowrap}.rm-items p{grid-column:2/4;margin:0;display:flex;gap:1.25rem}.rm-items p button{min-height:2.5rem;font-size:.875rem;font-weight:700;text-decoration:underline;text-underline-offset:4px}
 .rm-foot{flex:none;display:grid;grid-template-columns:auto 1fr;gap:.625rem;padding:.75rem 1rem max(.75rem,env(safe-area-inset-bottom));border-top:1px solid #e6e2d8;background:#fff}.rm-foot .rm-main:only-child,.rm-foot [hidden]+.rm-main{grid-column:1/-1}.rm-foot .rm-line,.rm-foot .rm-main{padding:0 .75rem;font-size:.9375rem}
 .rm-choose{position:absolute;inset:0;z-index:3;display:flex;flex-direction:column;background:#fff}.rm-choose ul{flex:1;overflow:auto;list-style:none;margin:0;padding:.75rem;display:grid;grid-template-columns:repeat(auto-fill,minmax(6.5rem,1fr));gap:.75rem;align-content:start}.rm-choose li button{display:flex;flex-direction:column;gap:.25rem;width:100%;text-align:start;font-size:.8125rem;line-height:1.4}.rm-choose img{width:100%;aspect-ratio:1;object-fit:cover;border-radius:.625rem}.rm-choose [aria-current] img{outline:3px solid var(--color-sun,#e8b94f)}.rm-choose svg{transform:none}
-@media (min-width:60rem){.rm{width:min(72rem,96vw);height:min(50rem,94vh);margin:auto;border-radius:1rem}.rm-start{height:calc(100% - 3.25rem)}.rm-work{height:calc(100% - 3.25rem);display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr auto}.rm-stage{grid-row:1/3;align-items:center}.rm-stage canvas{max-height:calc(min(50rem,94vh) - 3.25rem)}}`;
+@media (min-width:60rem){.rm{width:min(72rem,96vw);height:min(50rem,94vh);margin:auto;border-radius:1rem}.rm-start{height:calc(100% - 3.25rem)}.rm-work{height:calc(100% - 3.25rem);display:grid;grid-template-columns:1.15fr 1fr;grid-template-rows:1fr auto}.rm-stage{grid-row:1/3;align-items:center}.rm-shot{max-height:calc(min(50rem,94vh) - 3.25rem)}}`;
 
 let room;
 export function open(options) { room ??= new Room(options); room.open(); return room; }
