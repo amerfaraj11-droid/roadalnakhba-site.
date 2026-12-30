@@ -255,8 +255,8 @@ class Room {
       let id = KIND(s.label), n = 0, sum = 0; if (/^door|^label_112$/.test(s.label)) { each(s.q, (i, z) => { if (z > 0) { n++; sum += this.lum[i]; } }); if (n && sum / n > 0.76) id = 4; } /* a bright glass door gets curtains like a window */
       each(s.q, (i, z) => { const p = s.score / (1 + Math.exp(-z)); if (p > sure[i]) { sure[i] = p; cls[i] = id; } });
     }
-    /* whatever is still unnamed inside the box of a sofa, bed or table belongs to it, the smallest box first */
-    if (box4) for (const s of parts.filter((s) => s.score > 0.7 && [5, 6, 7].includes(KIND(s.label))).sort((a, b) => box4[a.q * 4 + 2] * box4[a.q * 4 + 3] - box4[b.q * 4 + 2] * box4[b.q * 4 + 3])) { const [cx, cy, bw, bh] = [0, 1, 2, 3].map((k) => box4[s.q * 4 + k]), id = KIND(s.label); for (let y = Math.max(0, Math.round((cy - bh / 2) * mh)); y < Math.min(mh, (cy + bh / 2) * mh); y++) for (let x = Math.max(0, Math.round((cx - bw / 2) * mw)); x < Math.min(mw, (cx + bw / 2) * mw); x++) if (!cls[y * mw + x]) cls[y * mw + x] = id; }
+    /* whatever is still unnamed inside the box of a sofa or a bed belongs to it, the smallest box first */
+    if (box4) for (const s of parts.filter((s) => s.score > 0.7 && [5, 7].includes(KIND(s.label))).sort((a, b) => box4[a.q * 4 + 2] * box4[a.q * 4 + 3] - box4[b.q * 4 + 2] * box4[b.q * 4 + 3])) { const [cx, cy, bw, bh] = [0, 1, 2, 3].map((k) => box4[s.q * 4 + k]), id = KIND(s.label); for (let y = Math.max(0, Math.round((cy - bh / 2) * mh)); y < Math.min(mh, (cy + bh / 2) * mh); y++) for (let x = Math.max(0, Math.round((cx - bw / 2) * mw)); x < Math.min(mw, (cx + bw / 2) * mw); x++) if (!cls[y * mw + x]) cls[y * mw + x] = id; }
     if (location.hash.includes('room-ai')) { this.seen = parts.map((s) => `${s.label} ${s.score.toFixed(2)}`).join('، '); this.chart(cls, 0); }
     /* an empty floor is easily taken for a wall: then the colours tell where it ends */
     let known = 0, solid = 0; for (const v of cls) { if (v === 1) known++; if (v === 2) solid++; }
