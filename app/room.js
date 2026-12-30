@@ -300,7 +300,10 @@ class Room {
     else {
       f = (H >= W ? 1.06 : 0.74) * W; h = 1.45; const tops = [];
       for (let x = Math.round(mw * 0.05); x < mw * 0.95; x += 2) for (let y = Math.round(mh * 0.2); y < mh; y++) if (cls[y * mw + x] === 1 && cls[Math.min(mh - 1, y + 6) * mw + x] === 1) { tops.push(y); break; }
-      tops.sort((a, b) => a - b); const far = (tops[Math.floor(tops.length * 0.1)] ?? mh * 0.6) * 2; tilt = clamp(Math.atan(h / 4.1) - Math.atan((far - H / 2) / f), -0.12, 0.95);
+      tops.sort((a, b) => a - b); const far = (tops[Math.floor(tops.length * 0.1)] ?? mh * 0.6) * 2;
+      /* where the ceiling shows, a wall of 2.7 metres tells how far the back of the room is */
+      const tall = []; for (let x = Math.round(mw * 0.08); x < mw * 0.92; x += 2) { let a = -1, b = -1; for (let y = 0; y < mh * 0.55; y++) if (cls[y * mw + x] === 3) a = y; if (a < 2) continue; for (let y = Math.max(a, Math.round(mh * 0.2)); y < mh; y++) if (cls[y * mw + x] === 1 && cls[Math.min(mh - 1, y + 6) * mw + x] === 1) { b = y; break; } if (b < 0) continue; let n = 0; for (let y = a + 1; y < b; y++) if (cls[y * mw + x] === 2 || cls[y * mw + x] === 4) n++; if (n > (b - a) * 0.6) tall.push(b - a); }
+      tall.sort((a, b) => a - b); this.far = tall.length > mw * 0.04 ? clamp(2.7 * f / (2 * tall[Math.floor(tall.length * 0.15)]), 2.6, 7.5) : 4.5; tilt = clamp(Math.atan(h / this.far) - Math.atan((far - H / 2) / f), -0.12, 0.95);
     }
     this.cam = { f, h, s: Math.sin(tilt), c: Math.cos(tilt), x: W / 2, y: H / 2 }; this.axis = this.exact ? this.exact[3] : this.straight();
   }
@@ -398,7 +401,7 @@ class Room {
     }
     this.hub = [hub, front];
     /* wall pictures above the seat or the bed, then the mirror */
-    const list = ['art1', 'art2', 'art3'].filter((k) => P[k]), veil = (a, b) => p.panes.length && b > p.panes[0] - 0.4 && a < p.panes.at(-1) + 0.4; let done = null;
+    const list = ['art1', 'art2', 'art3'].filter((k) => P[k]), holes = this.windows.map((q) => [this.edge(q.x0, B) - 0.4, this.edge(q.x1, B) + 0.4]).concat(p.panes.length ? [[p.panes[0] - 0.4, p.panes.at(-1) + 0.4]] : []), veil = (a, b) => holes.some(([l, r]) => b > l && a < r); let done = null;
     for (let n = list.length; n > 0 && !done; n--) { const m = list.slice(0, n).map((k) => this.meters(P[k].p.v[P[k].i])), sum = m.reduce((a, v) => a + v[0], 0) + 0.09 * (n - 1), tall = Math.max(...m.map((v) => v[1])), mid = Math.max(1.55, top + 0.16 + tall / 2); for (const d of [0, 0.1, -0.1, 0.22, -0.22, 0.36, -0.36, 0.5, -0.5]) { const c = hub + d; if (mid + tall / 2 < 2.5 && !veil(c - sum / 2, c + sum / 2) && c - sum / 2 > p.left + 0.05 && c + sum / 2 < p.right - 0.05 && this.bare(c - sum / 2 - 0.05, c + sum / 2 + 0.05, mid - tall / 2 - 0.05, mid + tall / 2 + 0.05) > 0.955) { let u = c - sum / 2; list.slice(0, n).forEach((k, i) => { P[k].at = { u: u + m[i][0] / 2, up: mid, w: m[i][0], h: m[i][1] }; u += m[i][0] + 0.09; }); done = [c - sum / 2, c + sum / 2]; break; } } }
     if (P.mirror) { const s = P.store?.at?.u, tries = [s, done && done[0] - 0.42, done && done[1] + 0.42, hub - 1.1, hub + 1.1, done ? null : hub].filter((u) => u !== null && u !== undefined && u > p.left + 0.26 && u < p.right - 0.26 && !veil(u - 0.24, u + 0.24)); for (const u of tries) if (!(done && u > done[0] - 0.28 && u < done[1] + 0.28) && this.bare(u - 0.24, u + 0.24, 1.36, 1.86) > 0.955) { const high = ['plant', 'lamp'].some((k) => P[k]?.at && Math.abs(P[k].at.u - u) < 0.5) ? 1.86 : 1.61; if (this.bare(u - 0.24, u + 0.24, high - 0.25, high + 0.25) > 0.955) { P.mirror.at = { u, up: high, w: 0.42 }; break; } } }
     for (const k in P) if ((P[k].part === 'stand' || P[k].part === 'art') && !P[k].at) gone.push(k); for (const k of gone) delete P[k];
