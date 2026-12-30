@@ -238,28 +238,30 @@ class Room {
     this.wait('نجهّز الذكاء الاصطناعي في هاتفك…', 0.04, true);
     const work = (async () => {
       if (!Room.model) {
-        const lib = await import(LIB); lib.env.allowLocalModels = false; const seen = {};
+        const lib = Room.lib = await import(LIB); lib.env.allowLocalModels = false; const seen = {};
         Room.model = await lib.pipeline('image-segmentation', MODEL, { dtype: 'q8', progress_callback: (p) => { if (p.status !== 'progress' || !p.total) return; seen[p.file] = [p.loaded, p.total]; let a = 0, b = 0; for (const [l, t] of Object.values(seen)) { a += l; b += t; } if (this.job === job && b > 1e6) this.wait(`أول مرة فقط: ننزّل ${Math.round(b / 1048576)} ميغابايت…`, 0.05 + 0.7 * a / b, true); } });
       }
       const eye = Room.model.processor?.image_processor ?? Room.model.processor?.feature_extractor ?? Room.model.processor; if (eye) eye.size = { shortest_edge: 400, longest_edge: 600 }; /* small enough for a phone's memory */
       if (this.job !== job) return; this.wait('نتعرّف إلى الأرض والنافذة والأثاث…', 0.86, true); await frame(); await frame();
       const k = Math.min(1, 800 / Math.max(this.W, this.H)), c = make(this.W * k, this.H * k); c.getContext('2d').drawImage(this.base, 0, 0, c.width, c.height);
-      out = await Room.model(c.toDataURL('image/jpeg', 0.92), { threshold: 0.25 });
+      const pipe = Room.model, seen = await pipe.model(await pipe.processor([await Room.lib.RawImage.read(c.toDataURL('image/jpeg', 0.92))])); out = { logits: seen.logits, masks: seen.pred_masks, names: pipe.model.config.id2label };
     })();
     await Promise.race([work, stop]); if (this.job !== job || !out) return;
-    const { mw, mh } = this, cls = new Uint8Array(mw * mh); this.names = out.map((s) => s.label);
-    for (const s of out) { let id = KIND(s.label.toLowerCase()); const m = s.mask, ch = m.channels || 1;
-      if (/^door|^label_112$/i.test(s.label)) { let n = 0, sum = 0; for (let y = 1; y < mh; y += 3) for (let x = 1; x < mw; x += 3) if (m.data[(Math.floor(y * m.height / mh) * m.width + Math.floor(x * m.width / mw)) * ch] > 127) { n++; sum += this.lum[y * mw + x]; } if (n && sum / n > 0.76) id = 4; } /* a bright glass door gets curtains like a window */
-      for (let y = 0; y < mh; y++) { const r = Math.min(m.height - 1, Math.floor((y + 0.5) * m.height / mh)) * m.width; for (let x = 0; x < mw; x++) if (m.data[(r + Math.min(m.width - 1, Math.floor((x + 0.5) * m.width / mw))) * ch] > 127) cls[y * mw + x] = id; } }
-    if (location.hash.includes('room-ai')) this.seen = out.map((s) => `${s.label} ${s.score?.toFixed(2)}`).join('، ');
-    if (this.seen) this.chart(cls, 0);
+    /* every part the model found, with its own certainty at every point: a point belongs to the part that is surest of it, and to none below one half */
+    const { mw, mh } = this, cls = new Uint8Array(mw * mh), sure = new Float32Array(mw * mh), [, Q, C] = out.logits.dims, [, , h, w] = out.masks.dims, L = out.logits.data, M = out.masks.data, parts = [];
+    for (let q = 0; q < Q; q++) { let top = -1e9, id = 0, sum = 0; for (let c = 0; c < C; c++) if (L[q * C + c] > top) { top = L[q * C + c]; id = c; } if (id === C - 1) continue; for (let c = 0; c < C; c++) sum += Math.exp(L[q * C + c] - top); if (1 / sum > 0.3) parts.push({ q, score: 1 / sum, label: String(out.names[id] ?? `label_${id}`).toLowerCase() }); }
+    const each = (q, tell) => { const o = q * h * w; for (let y = 0; y < mh; y++) { const v = clamp((y + 0.5) * h / mh - 0.5, 0, h - 1.001), j = v | 0, b = v - j; for (let x = 0; x < mw; x++) { const u = clamp((x + 0.5) * w / mw - 0.5, 0, w - 1.001), i = u | 0, a = u - i, e = o + j * w + i, z = (M[e] * (1 - a) + M[e + 1] * a) * (1 - b) + (M[e + w] * (1 - a) + M[e + w + 1] * a) * b; if (z > 0) tell(y * mw + x, z); } } };
+    for (const s of parts) {
+      let id = KIND(s.label), n = 0, sum = 0; if (/^door|^label_112$/.test(s.label)) { each(s.q, (i) => { n++; sum += this.lum[i]; }); if (n && sum / n > 0.76) id = 4; } /* a bright glass door gets curtains like a window */
+      each(s.q, (i, z) => { const p = s.score / (1 + Math.exp(-z)); if (p > sure[i]) { sure[i] = p; cls[i] = id; } });
+    }
+    if (location.hash.includes('room-ai')) { this.seen = parts.map((s) => `${s.label} ${s.score.toFixed(2)}`).join('، '); this.chart(cls, 0); }
     /* an empty floor is easily taken for a wall: then the colours tell where it ends */
-    let known = 0; for (const v of cls) if (v === 1) known++;
+    let known = 0, solid = 0; for (const v of cls) { if (v === 1) known++; if (v === 2) solid++; }
     if (known < cls.length * 0.025) { const line = this.brink(); if (line) for (let x = 0; x < mw; x++) for (let y = Math.max(0, line[x]); y < mh; y++) { const i = y * mw + x; if ([0, 2, 3, 10].includes(cls[i])) { cls[i] = 1; known++; } } }
-    /* or whatever is left without a name from the lower edge upwards */
-    if (known < cls.length * 0.025) { const q = [], top = Math.round(mh * 0.45) * mw; for (let i = cls.length - mw; i < cls.length; i++) if (!cls[i]) { cls[i] = 1; q.push(i); } while (q.length) { const i = q.pop(), x = i % mw; for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw]) if (j >= top && !cls[j]) { cls[j] = 1; q.push(j); } } }
-    /* what the model left without a name takes the name of its nearest neighbour */
-    let edge = []; for (let i = 0; i < cls.length; i++) if (cls[i]) { const x = i % mw; if (x > 0 && !cls[i - 1] || x < mw - 1 && !cls[i + 1] || i >= mw && !cls[i - mw] || i + mw < cls.length && !cls[i + mw]) edge.push(i); }
+    if (solid < cls.length * 0.02) for (let i = 0; i < mw * Math.round(mh * 0.6); i++) if (!cls[i]) cls[i] = 2;
+    /* what is left without a name takes the name of the nearest floor, wall, ceiling or window */
+    let edge = []; const plain = [0, 1, 1, 1, 1, 0, 0, 0, 1, 0, 0]; for (let i = 0; i < cls.length; i++) if (plain[cls[i]]) { const x = i % mw; if (x > 0 && !cls[i - 1] || x < mw - 1 && !cls[i + 1] || i >= mw && !cls[i - mw] || i + mw < cls.length && !cls[i + mw]) edge.push(i); }
     while (edge.length) { const next = []; for (const i of edge) { const x = i % mw; for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw, i + mw]) if (j >= 0 && j < cls.length && !cls[j]) { cls[j] = cls[i]; next.push(j); } } edge = next; }
     if (this.seen) this.chart(cls, 1);
     this.cls = cls; let floor = 0; for (const v of cls) if (v === 1) floor++;
