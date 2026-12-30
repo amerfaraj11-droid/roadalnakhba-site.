@@ -1,5 +1,0 @@
-water.3 https://cdn.shopify.com/s/files/1/0777/4122/8329/files/dynamic-lighting-usb-charging-touch-lamp-1787247.jpg?v=1761127345
-water.4 https://cdn.shopify.com/s/files/1/0777/4122/8329/files/dynamic-lighting-usb-charging-touch-lamp-8058093.jpg?v=1753141753
-water.5 https://cdn.shopify.com/s/files/1/0777/4122/8329/files/H4c4e4c5b070044298404584721844203Y.jpg?v=1752655383
-water.6 https://cdn.shopify.com/s/files/1/0777/4122/8329/files/H2c4f89694b464d26a274b81b67204142l.jpg?v=1752655383
-water.7 https://cdn.shopify.com/s/files/1/0777/4122/8329/files/Ha0d9dd071c6d4a50a780fcc872808d79H.jpg?v=1752655383
