@@ -244,15 +244,15 @@ class Room {
       const eye = Room.model.processor?.image_processor ?? Room.model.processor?.feature_extractor ?? Room.model.processor; if (eye) eye.size = { shortest_edge: 400, longest_edge: 600 }; /* small enough for a phone's memory */
       if (this.job !== job) return; this.wait('نتعرّف إلى الأرض والنافذة والأثاث…', 0.86, true); await frame(); await frame();
       const k = Math.min(1, 800 / Math.max(this.W, this.H)), c = make(this.W * k, this.H * k); c.getContext('2d').drawImage(this.base, 0, 0, c.width, c.height);
-      const pipe = Room.model, seen = await pipe.model(await pipe.processor([await Room.lib.RawImage.read(c.toDataURL('image/jpeg', 0.92))])); out = { logits: seen.logits, masks: seen.pred_masks, names: pipe.model.config.id2label };
+      const pipe = Room.model, seen = await pipe.model(await pipe.processor([await Room.lib.RawImage.read(c.toDataURL('image/jpeg', 0.92))])); out = { logits: seen.logits, masks: seen.pred_masks, boxes: seen.pred_boxes, names: pipe.model.config.id2label };
     })();
     await Promise.race([work, stop]); if (this.job !== job || !out) return;
-    /* every part the model found, with its own certainty at every point: a point belongs to the part that is surest of it, and to none below one half */
-    const { mw, mh } = this, cls = new Uint8Array(mw * mh), sure = new Float32Array(mw * mh), [, Q, C] = out.logits.dims, [, , h, w] = out.masks.dims, L = out.logits.data, M = out.masks.data, parts = [];
+    /* every part the model found, with its own certainty at every point: a point belongs to the part that is surest of it, inside the box of that part */
+    const { mw, mh } = this, cls = new Uint8Array(mw * mh), sure = new Float32Array(mw * mh), [, Q, C] = out.logits.dims, [, , h, w] = out.masks.dims, L = out.logits.data, M = out.masks.data, box4 = out.boxes?.data, parts = [];
     for (let q = 0; q < Q; q++) { let top = -1e9, id = 0, sum = 0; for (let c = 0; c < C; c++) if (L[q * C + c] > top) { top = L[q * C + c]; id = c; } if (id === C - 1) continue; for (let c = 0; c < C; c++) sum += Math.exp(L[q * C + c] - top); if (1 / sum > 0.3) parts.push({ q, score: 1 / sum, label: String(out.names[id] ?? `label_${id}`).toLowerCase() }); }
-    const each = (q, tell) => { const o = q * h * w; for (let y = 0; y < mh; y++) { const v = clamp((y + 0.5) * h / mh - 0.5, 0, h - 1.001), j = v | 0, b = v - j; for (let x = 0; x < mw; x++) { const u = clamp((x + 0.5) * w / mw - 0.5, 0, w - 1.001), i = u | 0, a = u - i, e = o + j * w + i, z = (M[e] * (1 - a) + M[e + 1] * a) * (1 - b) + (M[e + w] * (1 - a) + M[e + w + 1] * a) * b; if (z > 0) tell(y * mw + x, z); } } };
+    const each = (q, tell) => { const o = q * h * w, b4 = box4 ? [0, 1, 2, 3].map((k) => box4[q * 4 + k]) : [0.5, 0.5, 1, 1], xa = Math.floor(clamp(b4[0] - b4[2] / 2 - 0.02, 0, 1) * mw), xb = Math.ceil(clamp(b4[0] + b4[2] / 2 + 0.02, 0, 1) * mw), ya = Math.floor(clamp(b4[1] - b4[3] / 2 - 0.02, 0, 1) * mh), yb = Math.ceil(clamp(b4[1] + b4[3] / 2 + 0.02, 0, 1) * mh); for (let y = ya; y < yb; y++) { const v = clamp((y + 0.5) * h / mh - 0.5, 0, h - 1.001), j = v | 0, b = v - j; for (let x = xa; x < xb; x++) { const u = clamp((x + 0.5) * w / mw - 0.5, 0, w - 1.001), i = u | 0, a = u - i, e = o + j * w + i, z = (M[e] * (1 - a) + M[e + 1] * a) * (1 - b) + (M[e + w] * (1 - a) + M[e + w + 1] * a) * b; if (z > -2.5) tell(y * mw + x, z); } } };
     for (const s of parts) {
-      let id = KIND(s.label), n = 0, sum = 0; if (/^door|^label_112$/.test(s.label)) { each(s.q, (i) => { n++; sum += this.lum[i]; }); if (n && sum / n > 0.76) id = 4; } /* a bright glass door gets curtains like a window */
+      let id = KIND(s.label), n = 0, sum = 0; if (/^door|^label_112$/.test(s.label)) { each(s.q, (i, z) => { if (z > 0) { n++; sum += this.lum[i]; } }); if (n && sum / n > 0.76) id = 4; } /* a bright glass door gets curtains like a window */
       each(s.q, (i, z) => { const p = s.score / (1 + Math.exp(-z)); if (p > sure[i]) { sure[i] = p; cls[i] = id; } });
     }
     if (location.hash.includes('room-ai')) { this.seen = parts.map((s) => `${s.label} ${s.score.toFixed(2)}`).join('، '); this.chart(cls, 0); }
