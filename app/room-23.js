@@ -47,7 +47,7 @@ const FUR = {
   'wall-mirror-gold-leaves': { k: 'mirror', s: 'mirror-leaves', w: 0.42 }, 'wall-mirror-rattan-flower': { k: 'mirror', s: 'mirror-flower', w: 0.42 }, 'wall-mirror-rattan-sun': { k: 'mirror', s: 'mirror-sun', w: 0.42 }, 'wall-mirror-rattan-daisy': { k: 'mirror', s: 'mirror-daisy', w: 0.42 }, 'wall-mirror-rattan-lace': { k: 'mirror', s: 'mirror-lace', w: 0.42 }
 };
 'a1 a2 a3 b1 b2 b3 b4 b5 c1 c2 c3 c4 d1 d2 d3 e1 h3 h4 h5 i1 i2 i3 j2 j3 j4 j5 j6'.split(' ').forEach((c) => { FUR[`canvas-${c}`] = { k: 'art', s: `art-${c}` }; });
-const NAMES = { sofa: 'كنبة', seat: 'مقعد ثانٍ', table: 'طاولة وسط', side: 'طاولة جانبية', bedside: 'كومودينو', bedside2: 'كومودينو ثانٍ', stool: 'مقعد تخزين', lamp: 'مصباح أرضي', plant: 'شجرة زينة', store: 'خزانة', mirror: 'مرآة', art1: 'لوحة', art2: 'لوحة ثانية', art3: 'لوحة ثالثة', rug: 'سجادة', curtain: 'ستائر', cushion1: 'مخدة', cushion2: 'مخدة ثانية', bed: 'مفرش السرير', throw: 'بطانية' };
+const NAMES = { sofa: 'كنبة', seat: 'مقعد ثانٍ', table: 'طاولة وسط', side: 'طاولة جانبية', bedside: 'كومودينو', bedside2: 'كومودينو ثانٍ', stool: 'مقعد تخزين', lamp: 'مصباح أرضي', plant: 'نبتة زينة', store: 'خزانة', mirror: 'مرآة', art1: 'لوحة', art2: 'لوحة ثانية', art3: 'لوحة ثالثة', rug: 'سجادة', curtain: 'ستائر', cushion1: 'مخدة', cushion2: 'مخدة ثانية', bed: 'مفرش السرير', throw: 'بطانية' };
 
 /* Furniture of each set below, in the same order: sofa, second seat, table, side table, bedside table, stool, mirror, wall pictures. */
 const SETS = [
@@ -92,7 +92,7 @@ const SHIP = [[50, 3], [100, 3.54], [150, 4.36], [200, 4.91], [250, 5.45], [300,
 const LAYERS = ['bed', 'throw', 'art', 'rug', 'curtain', 'cushion', 'stand'];
 
 /* Classes the model names, folded into the few the app needs. */
-const KIND = (n) => /^(floor|rug|carpet)/.test(n) ? 1 : /^wall/.test(n) ? 2 : /^ceiling/.test(n) ? 3 : /^window/.test(n) ? 4 : /couch|sofa/.test(n) ? 5 : /table|desk/.test(n) ? 6 : /^bed/.test(n) ? 7 : /curtain/.test(n) ? 8 : /pillow|blanket|cushion/.test(n) ? 9 : 10;
+const KIND = (n) => /^(floor|rug|carpet|platform|pavement|road|dirt|sand|playingfield|gravel)/.test(n) ? 1 : /^wall/.test(n) ? 2 : /^ceiling/.test(n) ? 3 : /^window/.test(n) ? 4 : /couch|sofa/.test(n) ? 5 : /table|desk/.test(n) ? 6 : /^bed/.test(n) ? 7 : /curtain/.test(n) ? 8 : /pillow|blanket|cushion/.test(n) ? 9 : 10;
 
 const dirhams = (cents) => Math.round(cents * 3.6725 / 100);
 const rgb = (h) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
@@ -242,11 +242,15 @@ class Room {
       const eye = Room.model.processor?.image_processor ?? Room.model.processor?.feature_extractor ?? Room.model.processor; if (eye) eye.size = { shortest_edge: 400, longest_edge: 600 }; /* small enough for a phone's memory */
       if (this.job !== job) return; this.wait('نتعرّف إلى الأرض والنافذة والأثاث…', 0.86, true); await frame(); await frame();
       const k = Math.min(1, 800 / Math.max(this.W, this.H)), c = make(this.W * k, this.H * k); c.getContext('2d').drawImage(this.base, 0, 0, c.width, c.height);
-      out = await Room.model(c.toDataURL('image/jpeg', 0.92), { threshold: 0.5 });
+      out = await Room.model(c.toDataURL('image/jpeg', 0.92), { threshold: 0.25 });
     })();
     await Promise.race([work, stop]); if (this.job !== job || !out) return;
     const { mw, mh } = this, cls = new Uint8Array(mw * mh); this.names = out.map((s) => s.label);
     for (const s of out) { const id = KIND(s.label.toLowerCase()), m = s.mask, ch = m.channels || 1; for (let y = 0; y < mh; y++) { const r = Math.min(m.height - 1, Math.floor((y + 0.5) * m.height / mh)) * m.width; for (let x = 0; x < mw; x++) if (m.data[(r + Math.min(m.width - 1, Math.floor((x + 0.5) * m.width / mw))) * ch] > 127) cls[y * mw + x] = id; } }
+    if (location.hash.includes('room-ai')) this.seen = out.map((s) => `${s.label} ${s.score?.toFixed(2)}`).join('، ');
+    /* a floor the model has no name for: whatever is unnamed from the bottom of the photo upwards */
+    let known = 0; for (const v of cls) if (v === 1) known++;
+    if (known < cls.length * 0.025) { const q = [], top = Math.round(mh * 0.45) * mw; for (let i = cls.length - mw; i < cls.length; i++) if (!cls[i]) { cls[i] = 1; q.push(i); } while (q.length) { const i = q.pop(), x = i % mw; for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw]) if (j >= top && !cls[j]) { cls[j] = 1; q.push(j); } } }
     /* what the model left without a name takes the name of its nearest neighbour */
     let edge = []; for (let i = 0; i < cls.length; i++) if (cls[i]) { const x = i % mw; if (x > 0 && !cls[i - 1] || x < mw - 1 && !cls[i + 1] || i >= mw && !cls[i - mw] || i + mw < cls.length && !cls[i + mw]) edge.push(i); }
     while (edge.length) { const next = []; for (const i of edge) { const x = i % mw; for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw, i + mw]) if (j >= 0 && j < cls.length && !cls[j]) { cls[j] = cls[i]; next.push(j); } } edge = next; }
@@ -409,7 +413,7 @@ class Room {
     this.q('.rm-looks').innerHTML = this.ranks.map((i) => `<button type="button" data-a="look" data-n="${i}" aria-pressed="${i === n}"><i style="background:#${LOOKS[i][1]}"></i>${LOOKS[i][0]}</button>`).join('');
     this.q('.rm-looks [aria-pressed="true"]').scrollIntoView({ block: 'nearest', inline: 'center' });
     await this.paint(LAYERS); this.wait(''); this.phase = 'done'; this.q('.rm-foot').hidden = false; this.q('.rm-note').hidden = false; this.q('.rm-peek').hidden = false; this.q('.rm-save').hidden = /RAStoreApp/.test(navigator.userAgent);
-    const n_ = Object.keys(this.pick).length; this.q('.rm-why').textContent = `هذه غرفتك بجو «${LOOKS[n][0]}»، وفيها ${n_ > 10 ? `${n_} قطعة` : `${n_} قطع`} من منتجات المتجر.`; this.cards();
+    const n_ = Object.keys(this.pick).length; this.q('.rm-why').textContent = `هذه غرفتك بجو «${LOOKS[n][0]}»، وفيها ${n_ > 10 ? `${n_} قطعة` : `${n_} قطع`} من منتجات المتجر.${this.seen ? ` [${this.seen}]` : ''}`; this.cards();
   }
 
   cards() {
