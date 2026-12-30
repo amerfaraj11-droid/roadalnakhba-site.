@@ -43,7 +43,7 @@ const FUR = {
   'round-table-wood': { k: 'side', s: 'round-wood', w: 0.35, d: 0.3, n: 1 }, 'round-table-yellow': { k: 'side', s: 'round-yellow', w: 0.35, d: 0.3, n: 1 }, 'round-table-white': { k: 'side', s: 'round-white', w: 0.35, d: 0.3, n: 1 },
   'bedside-table-red': { k: 'bedside', s: 'bedside-red', w: 0.44, d: 0.36 }, 'bedside-table-maple': { k: 'bedside', s: 'bedside-maple', w: 0.44, d: 0.36 }, 'bedside-table-white': { k: 'bedside', s: 'bedside-white', w: 0.44, d: 0.36 },
   'storage-ottoman-black': { k: 'stool', s: 'ottoman-black', w: 0.42, d: 0.36 }, 'storage-ottoman-beige': { k: 'stool', s: 'ottoman-beige', w: 0.42, d: 0.36 }, 'storage-ottoman-brown': { k: 'stool', s: 'ottoman-brown', w: 0.42, d: 0.36 }, 'bamboo-folding-stool': { k: 'stool', s: 'stool-bamboo', w: 0.36, d: 0.3, n: 1 },
-  'floor-lamp-drum-black': { k: 'lamp', s: 'lamp-drum', w: 0.37, d: 0.28, n: 1 }, 'olive-tree-150': { k: 'plant', s: 'olive', w: 0.64, d: 0.42, n: 1 }, 'storage-cabinet-cream': { k: 'store', s: 'cabinet-cream', w: 0.68, d: 0.42 },
+  'rgb-floor-light': { k: 'lamp', s: 'lamp-rgb', w: 0.235, d: 0.22, n: 1, glow: 1 }, 'floor-lamp-drum-black': { k: 'lamp', s: 'lamp-drum', w: 0.37, d: 0.28, n: 1 }, 'monstera-plant-53': { k: 'plant', s: 'plant-monstera', w: 0.56, d: 0.36, o: [[0.02, 0.12, 0.1, 0.09]] }, 'olive-tree-150': { k: 'plant', s: 'olive', w: 0.64, d: 0.42, n: 1 }, 'storage-cabinet-cream': { k: 'store', s: 'cabinet-cream', w: 0.68, d: 0.42 },
   'wall-mirror-gold-leaves': { k: 'mirror', s: 'mirror-leaves', w: 0.42 }, 'wall-mirror-rattan-flower': { k: 'mirror', s: 'mirror-flower', w: 0.42 }, 'wall-mirror-rattan-sun': { k: 'mirror', s: 'mirror-sun', w: 0.42 }, 'wall-mirror-rattan-daisy': { k: 'mirror', s: 'mirror-daisy', w: 0.42 }, 'wall-mirror-rattan-lace': { k: 'mirror', s: 'mirror-lace', w: 0.42 }
 };
 'a1 a2 a3 b1 b2 b3 b4 b5 c1 c2 c3 c4 d1 d2 d3 e1 h3 h4 h5 i1 i2 i3 j2 j3 j4 j5 j6'.split(' ').forEach((c) => { FUR[`canvas-${c}`] = { k: 'art', s: `art-${c}` }; });
@@ -68,19 +68,22 @@ const DATA = { rug: RUG, curtain: CURTAIN, cushion: CUSHION, bed: BED, throw: TH
 
 /* Matched sets: rug, curtain, two cushions, bed linen, throw, and the colour that leads the set. */
 const LOOKS = [
-  ['هادئ', 'd8c7a9', 'white-dots-border-rug', 'blackout-curtain-khaki', 'cushion-cover-boho-shapes', 'tassel-cushion-khaki', 'light-quilt-cream', 'knit-throw-khaki'],
+  ['هادئ', 'd8c7a9', 'boho-rug-beige-black', 'blackout-curtain-khaki', 'cushion-cover-boho-shapes', 'tassel-cushion-khaki', 'light-quilt-cream', 'knit-throw-khaki'],
   ['فخم', 'a02c2c', 'persian-rug-red', 'blackout-curtain-khaki', 'tassel-cushion-yellow', 'cushion-cover-tree-red-grey', 'satin-sheets-burgundy', 'cashmere-throw-yellow'],
   ['بحري', '35507a', 'vintage-rug-grey-blue', 'blackout-curtain-navy', 'plush-cushion-navy', 'cushion-cover-pebbles', 'duvet-set-starry-navy', 'cashmere-throw-navy'],
   ['طبيعي', '5c7f63', 'vintage-rug-beige-teal', 'blackout-curtain-beige', 'tassel-cushion-green', 'cushion-cover-black-leaf', 'duvet-set-green-leaves', 'knit-throw-emerald'],
   ['عصري', '2b2b2e', 'checkerboard-rug', 'blackout-curtain-grey', 'cushion-cover-green-black', 'plush-cushion-black', 'duvet-set-buffalo-check', 'cashmere-throw-grey'],
   ['وردي ناعم', 'dca5ab', 'round-fur-rug-pink', 'sheer-curtain-light-pink', 'plush-cushion-pink', 'tassel-cushion-dusty-pink', 'light-quilt-pink', 'knit-throw-pink'],
   ['بوهيمي', 'c98a3a', 'geometric-rug-colorful', 'blackout-curtain-coffee', 'cushion-cover-gold-lines', 'cushion-cover-orange-palm', 'duvet-set-orange-flowers', 'knit-throw-turmeric'],
-  ['رمادي أنيق', '8d97a3', 'checkerboard-rug', 'blackout-curtain-light-blue', 'plush-cushion-grey', 'cushion-cover-tree-purple', 'duvet-set-grey-stripes', 'cashmere-throw-light-grey'],
+  ['رمادي أنيق', '8d97a3', 'plush-rug-grey', 'blackout-curtain-light-blue', 'plush-cushion-grey', 'cushion-cover-tree-purple', 'duvet-set-grey-stripes', 'cashmere-throw-light-grey'],
   ['شرقي', '8a4a34', 'persian-rug-orange-navy', 'star-curtain-navy', 'cushion-cover-red-vase', 'tassel-cushion-yellow', 'duvet-set-tribal-blue', 'cashmere-throw-yellow'],
   ['تركواز', '3f9db4', 'plush-rug-blue', 'sheer-curtain-sky', 'cushion-cover-tree-white-teal', 'cushion-cover-pebbles', 'duvet-set-teal', 'cashmere-throw-peacock'],
-  ['ذهبي دافئ', 'b98d43', 'beige-wave-rug', 'sheer-curtain-gold', 'tassel-cushion-yellow', 'cushion-cover-tree-autumn', 'satin-sheets-camel', 'knit-throw-turmeric'],
+  ['ذهبي دافئ', 'b98d43', 'plush-rug-sand', 'sheer-curtain-gold', 'tassel-cushion-yellow', 'cushion-cover-tree-autumn', 'satin-sheets-camel', 'knit-throw-turmeric'],
   ['بنفسجي', '9a83c4', 'fluffy-rug-purple', 'sheer-curtain-purple', 'plush-cushion-purple', 'cushion-cover-tree-purple', 'light-quilt-lilac', 'cashmere-throw-light-grey']
 ];
+
+/* Colour of the lamp's light in the looks that are not warm. */
+const GLOW = { 2: '120,170,255', 5: '255,140,190', 9: '90,222,226', 11: '178,140,255' };
 
 /* Delivery inside the UAE, as in the shop's settings: pieces from abroad by weight [up to grams, USD]; pieces from the UAE stock 20 dirhams together. */
 const SHIP = [[50, 3], [100, 3.54], [150, 4.36], [200, 4.91], [250, 5.45], [300, 5.99], [350, 6.81], [400, 7.36], [500, 8.45], [600, 9.81], [700, 10.9], [800, 12.26], [900, 13.35], [1000, 14.71], [1200, 17.16], [1400, 19.61], [1700, 23.15], [2000, 26.96], [2500, 33.22], [3000, 39.21], [3500, 45.48], [4000, 51.47], [5000, 63.72], [6000, 75.97], [7000, 88.23], [8500, 106.74], [10000, 124.99], [12000, 149.49], [14000, 174.27], [17000, 211.03], [20000, 247.79], [24000, 296.8], [29000, 358.07], [35000, 431.59], [42000, 517.64], [0, 615.66]];
@@ -356,19 +359,19 @@ class Room {
     } else {
       if (this.couch && this.anchor) { const [ul, wf] = this.axes(this.anchor.l, this.anchor.z), [ur] = this.axes(this.anchor.r, this.anchor.z); hub = (ul + ur) / 2; front = wf; top = 0.98; this.reach = [ul, ur]; for (const s of segs) if (s.n > 0.42) row(s, null, ['lamp', 'plant', 'store', 'side'], ['plant', 'store', 'side', 'lamp']); }
       else {
-        const s = segs[0], f = F('sofa'); if (s && f && s.n > f.w * 0.92) { row(s, 'sofa', ['lamp', 'plant', 'side', 'store'], ['plant', 'sofa', 'side', 'lamp', 'store']); hub = P.sofa.at.u; front = P.sofa.at.w; top = 1.12; for (const q of segs.slice(1)) if (q.n > 0.45) row(q, null, ['store', 'plant', 'lamp'], ['plant', 'store', 'lamp']); }
+        const s = segs[0], f = F('sofa'); if (s && f && s.n > f.w * 0.92) { row(s, 'sofa', ['lamp', 'plant', 'side', 'store'], ['lamp', 'plant', 'sofa', 'side', 'store']); hub = P.sofa.at.u; front = P.sofa.at.w; top = 1.12; for (const q of segs.slice(1)) if (q.n > 0.45) row(q, null, ['store', 'plant', 'lamp'], ['plant', 'store', 'lamp']); }
         else { if (f) for (const u of [0, -0.4, 0.4]) if (!P.sofa.at && this.clear(u, B - f.d - 0.25, f.w)) put('sofa', u, B - f.d - 0.25); hub = P.sofa?.at?.u ?? this.mid[0]; front = P.sofa?.at?.w ?? B - 1.1; top = 1.12; for (const q of segs) if (q.n > 0.42) row(q, null, ['lamp', 'plant', 'store'], ['plant', 'store', 'lamp']); }
         this.reach = P.sofa?.at ? [hub - f.w / 2, hub + f.w / 2] : [hub - 0.7, hub + 0.7];
       }
       const t = F('table'), z = F('seat'); if (t && !this.has(6)) for (const [du, dw] of [[0.2, 1.02], [-0.1, 1.0], [0.1, 0.82], [0.1, 0.62], [-0.35, 0.7]]) if (this.clear(hub + du * side, front - dw, t.w)) { put('table', hub + du * side, front - dw, { flip: side < 0 }); break; }
       if (z) for (const [d, dw] of [[side, 0.15], [side, 0.55], [-side, 0.35], [side, 0.95], [-side, 0.9]]) { const u = d > 0 ? this.reach[1] + z.w * 0.68 : this.reach[0] - z.w * 0.68, w = front - dw; if (this.clear(u, w, z.w * 0.96) && this.apart(u, w, z, 'seat')) { put('seat', u, w, { flip: d > 0 }); break; } }
-      if (F('stool')) for (const [d, dw] of [[side * 1.08, 1.35], [side * 0.95, 1.05], [-side * 0.95, 1.2], [side * 0.95, 0.6], [-side * 0.95, 0.6]]) { const u = hub + d, w = front - dw; if (!P.stool.at && this.clear(u, w, 0.5) && this.apart(u, w, F('stool'), 'stool')) put('stool', u, w); }
+      if (F('stool') && !P.side?.at) for (const [d, dw] of [[side * 1.08, 1.35], [side * 0.95, 1.05], [-side * 0.95, 1.2], [side * 0.95, 0.6], [-side * 0.95, 0.6]]) { const u = hub + d, w = front - dw; if (!P.stool.at && this.clear(u, w, 0.5) && this.apart(u, w, F('stool'), 'stool')) put('stool', u, w); }
     }
     this.hub = [hub, front];
     /* wall pictures above the seat or the bed, then the mirror */
-    const list = ['art1', 'art2', 'art3'].filter((k) => P[k]); let done = null;
-    for (let n = list.length; n > 0 && !done; n--) { const m = list.slice(0, n).map((k) => this.meters(P[k].p.v[P[k].i])), sum = m.reduce((a, v) => a + v[0], 0) + 0.09 * (n - 1), tall = Math.max(...m.map((v) => v[1])), mid = Math.max(1.55, top + 0.16 + tall / 2); for (const d of [0, 0.1, -0.1, 0.22, -0.22, 0.36, -0.36, 0.5, -0.5]) { const c = hub + d; if (mid + tall / 2 < 2.5 && c - sum / 2 > p.left + 0.05 && c + sum / 2 < p.right - 0.05 && this.bare(c - sum / 2 - 0.05, c + sum / 2 + 0.05, mid - tall / 2 - 0.05, mid + tall / 2 + 0.05) > 0.955) { let u = c - sum / 2; list.slice(0, n).forEach((k, i) => { P[k].at = { u: u + m[i][0] / 2, up: mid, w: m[i][0], h: m[i][1] }; u += m[i][0] + 0.09; }); done = [c - sum / 2, c + sum / 2]; break; } } }
-    if (P.mirror) { const s = P.store?.at?.u, tries = [s, done && done[0] - 0.42, done && done[1] + 0.42, hub - 1.1, hub + 1.1, done ? null : hub].filter((u) => u !== null && u !== undefined && u > p.left + 0.26 && u < p.right - 0.26); for (const u of tries) if (!(done && u > done[0] - 0.28 && u < done[1] + 0.28) && this.bare(u - 0.24, u + 0.24, 1.36, 1.86) > 0.955) { const high = ['plant', 'lamp'].some((k) => P[k]?.at && Math.abs(P[k].at.u - u) < 0.5) ? 1.86 : 1.61; if (this.bare(u - 0.24, u + 0.24, high - 0.25, high + 0.25) > 0.955) { P.mirror.at = { u, up: high, w: 0.42 }; break; } } }
+    const list = ['art1', 'art2', 'art3'].filter((k) => P[k]), veil = (a, b) => p.panes.length && b > p.panes[0] - 0.4 && a < p.panes.at(-1) + 0.4; let done = null;
+    for (let n = list.length; n > 0 && !done; n--) { const m = list.slice(0, n).map((k) => this.meters(P[k].p.v[P[k].i])), sum = m.reduce((a, v) => a + v[0], 0) + 0.09 * (n - 1), tall = Math.max(...m.map((v) => v[1])), mid = Math.max(1.55, top + 0.16 + tall / 2); for (const d of [0, 0.1, -0.1, 0.22, -0.22, 0.36, -0.36, 0.5, -0.5]) { const c = hub + d; if (mid + tall / 2 < 2.5 && !veil(c - sum / 2, c + sum / 2) && c - sum / 2 > p.left + 0.05 && c + sum / 2 < p.right - 0.05 && this.bare(c - sum / 2 - 0.05, c + sum / 2 + 0.05, mid - tall / 2 - 0.05, mid + tall / 2 + 0.05) > 0.955) { let u = c - sum / 2; list.slice(0, n).forEach((k, i) => { P[k].at = { u: u + m[i][0] / 2, up: mid, w: m[i][0], h: m[i][1] }; u += m[i][0] + 0.09; }); done = [c - sum / 2, c + sum / 2]; break; } } }
+    if (P.mirror) { const s = P.store?.at?.u, tries = [s, done && done[0] - 0.42, done && done[1] + 0.42, hub - 1.1, hub + 1.1, done ? null : hub].filter((u) => u !== null && u !== undefined && u > p.left + 0.26 && u < p.right - 0.26 && !veil(u - 0.24, u + 0.24)); for (const u of tries) if (!(done && u > done[0] - 0.28 && u < done[1] + 0.28) && this.bare(u - 0.24, u + 0.24, 1.36, 1.86) > 0.955) { const high = ['plant', 'lamp'].some((k) => P[k]?.at && Math.abs(P[k].at.u - u) < 0.5) ? 1.86 : 1.61; if (this.bare(u - 0.24, u + 0.24, high - 0.25, high + 0.25) > 0.955) { P.mirror.at = { u, up: high, w: 0.42 }; break; } } }
     for (const k in P) if ((P[k].part === 'stand' || P[k].part === 'art') && !P[k].at) gone.push(k); for (const k of gone) delete P[k];
   }
   /* A plan that fails, or a shop without furniture, still gives a picture with the rest. */
@@ -387,7 +390,7 @@ class Room {
   set(key, handle) { const part = FUR[handle] ? (FUR[handle].k === 'art' || FUR[handle].k === 'mirror' ? 'art' : 'stand') : key.replace(/\d$/, ''), p = this.stock[part].find((q) => q.h === handle); if (!p) return false; this.pick[key] = { part, p, i: this.size(part, p), off: false }; return true; }
   meters(v) { const m = String(v[1]).match(/(\d+)\s*[×xX*]\s*(\d+)/); if (m) return [m[1] / 100, m[2] / 100]; const d = String(v[1]).match(/(\d{2,3})/); return d ? [d[1] / 100, d[1] / 100] : [1.2, 1.7]; }
   size(part, p) {
-    if (part === 'rug') { let best = 0, gap = 9; p.v.forEach((v, i) => { const long = Math.max(...this.meters(v)), want = clamp(this.room * 0.72, 1.2, 2.6), d = Math.abs(long - want); if (d < gap) { gap = d; best = i; } }); return best; }
+    if (part === 'rug') { let best = 0, gap = 9; p.v.forEach((v, i) => { const long = Math.max(...this.meters(v)), want = clamp(this.room * 0.72, 1.2, 2.6), d = Math.abs(long - want) + (v[4] || 0) * 0.00015; if (d < gap) { gap = d; best = i; } }); return best; }
     if (part === 'curtain') { let best = 0, gap = 9; const g = this.windows[0]; const tall = g ? 2.45 : 2.4; p.v.forEach((v, i) => { const d = Math.abs(this.meters(v)[1] - tall); if (d < gap) { gap = d; best = i; } }); return best; }
     if (part === 'art') { const want = this.bed ? 50 : 40; let best = 0, gap = 1e3; p.v.forEach((v, i) => { const d = Math.abs(this.meters(v)[0] * 100 - want); if (d <= gap) { gap = d; best = i; } }); return best; }
     if (part === 'stand') return p.v.length > 1 ? p.v.length - 1 : 0;
@@ -400,7 +403,7 @@ class Room {
     this.wait('نرتّب الأثاث في غرفتك…', 0.9); await frame(); this.lit = this.litWall = null;
     if (this.bed) { piece('bedside', t[4], 'bedside'); piece('bedside2', t[4], 'bedside'); piece('seat', t[1], 'sofa'); piece('stool', t[5], 'stool'); }
     else { if (!this.couch) piece('sofa', t[0], 'sofa'); piece('seat', t[1], 'sofa'); piece('table', t[2], 'table'); piece('side', t[3], 'side'); piece('stool', t[5], 'stool'); }
-    piece('lamp', 'floor-lamp-drum-black', 'lamp'); piece('plant', 'olive-tree-150', 'plant'); piece('store', 'storage-cabinet-cream', 'store'); piece('mirror', t[6], 'mirror'); t[7].split(' ').forEach((c, i) => piece(`art${i + 1}`, `canvas-${c}`, 'art'));
+    piece('lamp', 'rgb-floor-light', 'lamp'); piece('plant', 'monstera-plant-53', 'plant'); piece('store', 'storage-cabinet-cream', 'store'); piece('mirror', t[6], 'mirror'); t[7].split(' ').forEach((c, i) => piece(`art${i + 1}`, `canvas-${c}`, 'art'));
     this.plot(); any('rug', l[2]); this.spot = null; if (this.windows.length) any('curtain', l[3]); if (this.couch) { any('cushion1', l[4]); any('cushion2', l[5]); } if (this.bed) { any('bed', l[6]); any('throw', l[7]); }
     for (const k in this.pick) this.pick[k].off = this.near ? !this.pick[k].p.c : !!old[k]?.off;
     this.q('.rm-looks').innerHTML = this.ranks.map((i) => `<button type="button" data-a="look" data-n="${i}" aria-pressed="${i === n}"><i style="background:#${LOOKS[i][1]}"></i>${LOOKS[i][0]}</button>`).join('');
@@ -412,7 +415,7 @@ class Room {
   cards() {
     const order = Object.keys(NAMES), names = NAMES; let sum = 0, n = 0, grams = 0, near = 0, far = 0;
     this.q('.rm-items').innerHTML = Object.entries(this.pick).sort((a, b) => order.indexOf(a[0]) - order.indexOf(b[0])).map(([k, p]) => { const v = p.p.v[p.i], c = this.count(k), price = dirhams(v[2]) * c; if (!p.off) { sum += price; n += c; if (p.p.c) near++; else { far++; grams += (v[4] || 0) * c; } }
-      return `<li${p.off ? ' class="off"' : ''}><img src="${p.p.i.replace('width=600', 'width=160')}" alt="" loading="lazy"><div><b>${names[k]}${c > 1 ? ` <bdi>×${c}</bdi>` : ''}</b><span>${esc(p.p.t)}</span><em${p.p.c ? ' class="rm-near"' : ''}>${p.p.c ? 'يوم إلى 4 أيام، والدفع عند الاستلام' : '10 إلى 18 يوماً'}</em>${p.p.v.length > 1 ? `<select data-k="${k}" aria-label="خيارات ${names[k]}">${p.p.v.map((x, i) => `<option value="${i}"${i === p.i ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select>` : ''}</div><strong><bdi>${price}</bdi> درهم</strong><p><button type="button" data-a="swap" data-k="${k}">غيّر</button><button type="button" data-a="drop" data-k="${k}">${p.off ? 'أعِدها' : 'أزِلها'}</button></p></li>`; }).join('');
+      return `<li${p.off ? ' class="off"' : ''}><img src="${p.p.i.replace('width=600', 'width=160')}" alt="" loading="lazy"><div><b>${names[k]}${c > 1 ? ` <bdi>×${c}</bdi>` : ''}</b><span>${esc(p.p.t)}</span><em${p.p.c ? ' class="rm-near"' : ''}>${p.p.c ? 'يوم إلى 4 أيام، والدفع عند الاستلام' : `10 إلى 18 يوماً${v[4] ? ` · <bdi>${(v[4] * c / 1000).toFixed(1)}</bdi> كغ` : ''}`}</em>${p.p.v.length > 1 ? `<select data-k="${k}" aria-label="خيارات ${names[k]}">${p.p.v.map((x, i) => `<option value="${i}"${i === p.i ? ' selected' : ''}>${esc(x[1])}</option>`).join('')}</select>` : ''}</div><strong><bdi>${price}</bdi> درهم</strong><p><button type="button" data-a="swap" data-k="${k}">غيّر</button><button type="button" data-a="drop" data-k="${k}">${p.off ? 'أعِدها' : 'أزِلها'}</button></p></li>`; }).join('');
     const ship = Math.round((far ? SHIP.find(([m]) => !m || grams <= m)[1] * 3.6725 : 0) + (near ? 20 : 0)), line = this.q('.rm-ship'), all = Object.values(this.pick); line.hidden = !n;
     line.innerHTML = far ? `<span>التوصيل داخل الإمارات نحو <b><bdi>${ship}</bdi> درهم</b> لكل ما اخترته</span>${all.some((p) => p.p.c) ? '<button type="button" data-a="near">قطع مخزون الإمارات فقط</button>' : ''}` : `<span>التوصيل <b><bdi>20</bdi> درهماً</b>، وتدفع عند الاستلام</span>${all.some((p) => p.off) ? '<button type="button" data-a="all">أعِد كل القطع</button>' : ''}`;
     const b = this.q('[data-a="order"]'); b.disabled = !n; b.innerHTML = `أضف الكل إلى السلة · <bdi>${sum}</bdi> درهم`;
@@ -469,13 +472,15 @@ class Room {
     for (const p of list) {
       const g = p.at, f = FUR[p.p.h], im = await this.sprite(p.p.h), b = this.dot(g.u, g.w), w = f.w * b[2], h = w * im.height / im.width, far = W * 4;
       const pool = (rx, rz, dz, dark, soft, du = 0) => { x.save(); x.shadowColor = `rgba(20,12,5,${dark})`; x.shadowBlur = soft * b[2]; x.shadowOffsetX = far; x.fillStyle = '#000'; x.beginPath(); for (let q = 0; q <= 36; q++) { const e = q / 36 * 6.2832, s = this.dot(g.u + du + Math.cos(e) * rx, Math.max(0.4, g.w + dz + Math.sin(e) * rz)); q ? x.lineTo(s[0] - far, s[1]) : x.moveTo(s[0] - far, s[1]); } x.fill(); x.restore(); };
-      y.shadowColor = 'transparent'; y.clearRect(0, 0, W, H);
+      y.shadowColor = 'transparent'; y.clearRect(0, 0, W, H); const lit = f.glow && (GLOW[this.look] || '255,184,104');
+      if (lit) { const R = h * 0.7; x.save(); x.translate(b[0], b[1] - h * 0.56); x.scale(0.7, 1); const s = x.createRadialGradient(0, 0, 0, 0, 0, R); s.addColorStop(0, `rgba(${lit},.6)`); s.addColorStop(0.3, `rgba(${lit},.3)`); s.addColorStop(0.65, `rgba(${lit},.09)`); s.addColorStop(1, `rgba(${lit},0)`); x.fillStyle = s; x.fillRect(-R, -R, 2 * R, 2 * R); x.restore(); }
       if (f.o) for (const [ou, oz, rx, rz] of f.o) { const u = g.flip ? -ou : ou; pool(rx * 1.04, rz * 1.1, oz, 0.42, 0.2, u + d * 0.06); pool(rx * 0.9, rz * 0.92, oz, 0.5, 0.06, u); }
       else if (f.n) { pool(f.w * 0.5, f.d * 0.5, f.d * 0.45, 0.26, 0.16, d * 0.04); pool(f.w * 0.36, f.d * 0.3, f.d * 0.3, 0.2, 0.06); } else { pool(f.w * 0.5, f.d * 0.52, f.d * 0.5, 0.42, 0.2, d * 0.06); pool(f.w * 0.44, f.d * 0.42, f.d * 0.42, 0.55, 0.06); }
       y.shadowColor = 'rgba(20,12,5,.24)'; y.shadowBlur = 0.1 * b[2]; y.shadowOffsetX = d * 0.05 * b[2]; y.shadowOffsetY = 0.01 * b[2]; y.drawImage(this.toned(im, w, h, g.flip), b[0] - w / 2, b[1] - h, w, h);
       const x0 = clamp(Math.floor(b[0] - w / 2 - 12), 0, W - 1), x1 = clamp(Math.ceil(b[0] + w / 2 + 12), 1, W), y0 = clamp(Math.floor(b[1] - h - 8), 0, H - 1), y1 = clamp(Math.ceil(b[1] + 12), 1, H), base = b[1] / 2 + 3; let hit = false;
       if (x1 > x0 && y1 > y0) { const r = y.getImageData(x0, y0, x1 - x0, y1 - y0), D = r.data, rw = x1 - x0; for (let j = 0; j < y1 - y0; j++) for (let i = 0; i < rw; i++) { const l = low[Math.min(mh - 1, (j + y0) >> 1) * mw + ((i + x0) >> 1)]; if (l > base) { D[(j * rw + i) * 4 + 3] = 0; hit = true; } } if (hit) y.putImageData(r, x0, y0); }
       x.drawImage(t, 0, 0);
+      if (lit && !hit) { x.save(); x.shadowColor = `rgba(${lit},.95)`; x.shadowBlur = 0.09 * b[2]; x.fillStyle = '#fffaf2'; x.fillRect(b[0] + w * (g.flip ? -0.02 : 0.02) - w * 0.05, b[1] - h * 0.982, w * 0.1, h * 0.83); x.restore(); }
     }
     return c;
   }
