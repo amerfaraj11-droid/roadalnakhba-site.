@@ -92,7 +92,9 @@ const SHIP = [[50, 3], [100, 3.54], [150, 4.36], [200, 4.91], [250, 5.45], [300,
 const LAYERS = ['bed', 'throw', 'art', 'rug', 'curtain', 'cushion', 'stand'];
 
 /* Classes the model names, folded into the few the app needs. */
-const KIND = (n) => /^(floor|rug|carpet|platform|pavement|road|dirt|sand|playingfield|gravel)/.test(n) ? 1 : /^wall/.test(n) ? 2 : /^ceiling/.test(n) ? 3 : /^window/.test(n) ? 4 : /couch|sofa/.test(n) ? 5 : /table|desk/.test(n) ? 6 : /^bed/.test(n) ? 7 : /curtain/.test(n) ? 8 : /pillow|blanket|cushion/.test(n) ? 9 : 10;
+/* The model gives some of them only as COCO numbers: label_190 is a floor, label_199 a wall, label_186 a ceiling. */
+const COCO = { 63: 5, 65: 7, 67: 6, 93: 9, 107: 6, 109: 8, 118: 1, 125: 1, 141: 9, 144: 1, 145: 1, 149: 1, 154: 1, 171: 2, 175: 2, 176: 2, 177: 2, 180: 4, 181: 4, 186: 3, 189: 6, 190: 1, 191: 1, 194: 1, 199: 2, 200: 1 };
+const KIND = (n) => { const id = /^label_(\d+)/.exec(n); return id ? COCO[id[1]] || 10 : /^(floor|rug|carpet|platform|pavement|road|dirt|sand|playingfield|gravel)/.test(n) ? 1 : /^wall/.test(n) ? 2 : /^ceiling/.test(n) ? 3 : /^window/.test(n) ? 4 : /couch|sofa/.test(n) ? 5 : /table|desk/.test(n) ? 6 : /^bed/.test(n) ? 7 : /curtain/.test(n) ? 8 : /pillow|blanket|cushion/.test(n) ? 9 : 10; };
 
 const dirhams = (cents) => Math.round(cents * 3.6725 / 100);
 const rgb = (h) => [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)];
@@ -246,10 +248,15 @@ class Room {
     })();
     await Promise.race([work, stop]); if (this.job !== job || !out) return;
     const { mw, mh } = this, cls = new Uint8Array(mw * mh); this.names = out.map((s) => s.label);
-    for (const s of out) { const id = KIND(s.label.toLowerCase()), m = s.mask, ch = m.channels || 1; for (let y = 0; y < mh; y++) { const r = Math.min(m.height - 1, Math.floor((y + 0.5) * m.height / mh)) * m.width; for (let x = 0; x < mw; x++) if (m.data[(r + Math.min(m.width - 1, Math.floor((x + 0.5) * m.width / mw))) * ch] > 127) cls[y * mw + x] = id; } }
+    for (const s of out) { let id = KIND(s.label.toLowerCase()); const m = s.mask, ch = m.channels || 1;
+      if (/^door|^label_112$/i.test(s.label)) { let n = 0, sum = 0; for (let y = 1; y < mh; y += 3) for (let x = 1; x < mw; x += 3) if (m.data[(Math.floor(y * m.height / mh) * m.width + Math.floor(x * m.width / mw)) * ch] > 127) { n++; sum += this.lum[y * mw + x]; } if (n && sum / n > 0.76) id = 4; } /* a bright glass door gets curtains like a window */
+      for (let y = 0; y < mh; y++) { const r = Math.min(m.height - 1, Math.floor((y + 0.5) * m.height / mh)) * m.width; for (let x = 0; x < mw; x++) if (m.data[(r + Math.min(m.width - 1, Math.floor((x + 0.5) * m.width / mw))) * ch] > 127) cls[y * mw + x] = id; } }
     if (location.hash.includes('room-ai')) this.seen = out.map((s) => `${s.label} ${s.score?.toFixed(2)}`).join('، ');
-    /* a floor the model has no name for: whatever is unnamed from the bottom of the photo upwards */
+    /* an empty floor is easily taken for a wall: the part that fills the lower edge of the photo is the floor */
     let known = 0; for (const v of cls) if (v === 1) known++;
+    if (known < cls.length * 0.025) { let floor = null, most = 0.3; for (const s of out) { if ([5, 6, 7, 9].includes(KIND(s.label.toLowerCase()))) continue; const m = s.mask, ch = m.channels || 1; let n = 0, sum = 0, low = 0; for (let y = 0; y < m.height; y += 2) for (let x = 0; x < m.width; x += 2) if (m.data[(y * m.width + x) * ch] > 127) { n++; sum += y; if (y > m.height * 0.94) low++; } const edge = low / (m.width / 2 * Math.ceil(m.height * 0.03)); if (n && sum / n > m.height * 0.62 && edge > most) { most = edge; floor = s; } }
+      if (floor) { const m = floor.mask, ch = m.channels || 1; for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) if (m.data[(Math.min(m.height - 1, Math.floor((y + 0.5) * m.height / mh)) * m.width + Math.min(m.width - 1, Math.floor((x + 0.5) * m.width / mw))) * ch] > 127) { cls[y * mw + x] = 1; known++; } } }
+    /* or whatever is left without a name from the lower edge upwards */
     if (known < cls.length * 0.025) { const q = [], top = Math.round(mh * 0.45) * mw; for (let i = cls.length - mw; i < cls.length; i++) if (!cls[i]) { cls[i] = 1; q.push(i); } while (q.length) { const i = q.pop(), x = i % mw; for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw]) if (j >= top && !cls[j]) { cls[j] = 1; q.push(j); } } }
     /* what the model left without a name takes the name of its nearest neighbour */
     let edge = []; for (let i = 0; i < cls.length; i++) if (cls[i]) { const x = i % mw; if (x > 0 && !cls[i - 1] || x < mw - 1 && !cls[i + 1] || i >= mw && !cls[i - mw] || i + mw < cls.length && !cls[i + mw]) edge.push(i); }
