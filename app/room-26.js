@@ -253,10 +253,9 @@ class Room {
       for (let y = 0; y < mh; y++) { const r = Math.min(m.height - 1, Math.floor((y + 0.5) * m.height / mh)) * m.width; for (let x = 0; x < mw; x++) if (m.data[(r + Math.min(m.width - 1, Math.floor((x + 0.5) * m.width / mw))) * ch] > 127) cls[y * mw + x] = id; } }
     if (location.hash.includes('room-ai')) this.seen = out.map((s) => `${s.label} ${s.score?.toFixed(2)}`).join('، ');
     if (this.seen) this.chart(cls, 0);
-    /* an empty floor is easily taken for a wall: the part that fills the lower edge of the photo is the floor */
+    /* an empty floor is easily taken for a wall: then the colours tell where it ends */
     let known = 0; for (const v of cls) if (v === 1) known++;
-    if (known < cls.length * 0.025) { let floor = null, most = 0.3; for (const s of out) { if ([5, 6, 7, 9].includes(KIND(s.label.toLowerCase()))) continue; const m = s.mask, ch = m.channels || 1; let n = 0, sum = 0, low = 0; for (let y = 0; y < m.height; y += 2) for (let x = 0; x < m.width; x += 2) if (m.data[(y * m.width + x) * ch] > 127) { n++; sum += y; if (y > m.height * 0.94) low++; } const edge = low / (m.width / 2 * Math.ceil(m.height * 0.03)); if (n && sum / n > m.height * 0.62 && edge > most) { most = edge; floor = s; } }
-      if (floor) { const m = floor.mask, ch = m.channels || 1; for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) if (m.data[(Math.min(m.height - 1, Math.floor((y + 0.5) * m.height / mh)) * m.width + Math.min(m.width - 1, Math.floor((x + 0.5) * m.width / mw))) * ch] > 127) { cls[y * mw + x] = 1; known++; } } }
+    if (known < cls.length * 0.025) { const line = this.brink(); if (line) for (let x = 0; x < mw; x++) for (let y = Math.max(0, line[x]); y < mh; y++) { const i = y * mw + x; if ([0, 2, 3, 10].includes(cls[i])) { cls[i] = 1; known++; } } }
     /* or whatever is left without a name from the lower edge upwards */
     if (known < cls.length * 0.025) { const q = [], top = Math.round(mh * 0.45) * mw; for (let i = cls.length - mw; i < cls.length; i++) if (!cls[i]) { cls[i] = 1; q.push(i); } while (q.length) { const i = q.pop(), x = i % mw; for (const j of [x > 0 ? i - 1 : -1, x < mw - 1 ? i + 1 : -1, i - mw]) if (j >= top && !cls[j]) { cls[j] = 1; q.push(j); } } }
     /* what the model left without a name takes the name of its nearest neighbour */
@@ -270,7 +269,22 @@ class Room {
 
   /* check of the picture reading: the classes as colours, before and after the repairs */
   chart(cls, n) { const { mw, mh } = this, c = make(mw, mh), x = c.getContext('2d'), im = x.createImageData(mw, mh), P = ['000000', '3aa655', 'd9c7a0', '8fb7e8', 'ffffff', 'c0392b', '8e44ad', 'e67e22', '16a085', 'f1c40f', '555555'].map(rgb); for (let i = 0; i < cls.length; i++) { const q = P[cls[i]]; im.data.set([q[0], q[1], q[2], 255], i * 4); } x.putImageData(im, 0, 0); c.style.cssText = `position:absolute;z-index:3;bottom:0;width:30%;${n ? 'right' : 'left'}:0;border:2px solid #fff`; this.q('.rm-stage').append(c); }
-  byHand(text) { const { mw, mh } = this; this.cls = new Uint8Array(mw * mh); for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) this.cls[y * mw + x] = y > mh * 0.62 ? 1 : 2; this.hand = this.blind = true; this.found(); this.say(text); setTimeout(() => this.say(''), 6000); }
+  /* The line where the floor ends, read from the colours alone: used when the model knows no floor or could not be loaded.
+     Returns the row for each column of the map, or null when the photo shows no clear line. */
+  brink() {
+    const { mw, mh, small } = this, nx = 96, ny = 128, G = new Float32Array(nx * ny * 3), at = (x, y) => (y * nx + x) * 3, back = new Int16Array(nx * ny), cost = new Float32Array(nx * ny), k = 5, y0 = Math.round(ny * 0.34), y1 = Math.round(ny * 0.93);
+    for (let y = 0; y < ny; y++) for (let x = 0; x < nx; x++) { let r = 0, g = 0, b = 0, n = 0; for (let j = Math.floor(y * mh / ny); j < Math.max(Math.floor(y * mh / ny) + 1, Math.floor((y + 1) * mh / ny)); j++) for (let i = Math.floor(x * mw / nx); i < Math.max(Math.floor(x * mw / nx) + 1, Math.floor((x + 1) * mw / nx)); i++) { const q = (Math.min(mh - 1, j) * mw + Math.min(mw - 1, i)) * 4; r += small[q]; g += small[q + 1]; b += small[q + 2]; n++; } r /= n; g /= n; b /= n; const o = at(x, y); G[o] = (0.3 * r + 0.59 * g + 0.11 * b) * 0.7; G[o + 1] = (r - g) * 1.6; G[o + 2] = ((r + g) / 2 - b) * 1.2; }
+    const mean = (x0, x1, a, b) => { const m = [0, 0, 0]; let n = 0; for (let y = Math.max(0, a); y < Math.min(ny, b); y++) for (let x = Math.max(0, x0); x <= Math.min(nx - 1, x1); x++) { const o = at(x, y); m[0] += G[o]; m[1] += G[o + 1]; m[2] += G[o + 2]; n++; } return m.map((v) => v / Math.max(1, n)); }, far = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
+    const S = new Float32Array(nx * ny).fill(-1e6);
+    for (let x = 0; x < nx; x++) { const low = mean(x - 12, x + 12, Math.round(ny * 0.86), ny); for (let y = y0; y < y1; y++) { const up = mean(x - 1, x + 1, y - k, y), dn = mean(x - 1, x + 1, y, y + k), up2 = mean(x - 1, x + 1, y - 3 * k, y - k); S[y * nx + x] = Math.min(60, far(up, dn)) + 0.7 * Math.min(50, far(up2, low)) - 0.9 * Math.min(60, far(dn, low)); } }
+    for (let y = y0; y < y1; y++) cost[y * nx] = S[y * nx];
+    for (let x = 1; x < nx; x++) for (let y = y0; y < y1; y++) { let best = -1e9, from = y; for (let d = -5; d <= 5; d++) { const j = y + d; if (j < y0 || j >= y1) continue; const v = cost[j * nx + x - 1] - Math.abs(d) * 3.2; if (v > best) { best = v; from = j; } } cost[y * nx + x] = best + S[y * nx + x]; back[y * nx + x] = from; }
+    let end = y0; for (let y = y0; y < y1; y++) if (cost[y * nx + nx - 1] > cost[end * nx + nx - 1]) end = y;
+    const path = new Int16Array(nx); let sum = 0; for (let x = nx - 1, y = end; x >= 0; x--) { path[x] = y; sum += S[y * nx + x]; y = back[y * nx + x]; }
+    this.sure = sum / nx; if (this.sure < 14) return null; const out = new Int16Array(mw); for (let x = 0; x < mw; x++) { const u = clamp((x + 0.5) * nx / mw - 0.5, 0, nx - 1), i = Math.floor(u), t = u - i; out[x] = Math.round((path[i] * (1 - t) + path[Math.min(nx - 1, i + 1)] * t) * mh / ny); } return out;
+  }
+
+  byHand(text) { const { mw, mh } = this, line = this.brink(); this.cls = new Uint8Array(mw * mh); for (let y = 0; y < mh; y++) for (let x = 0; x < mw; x++) this.cls[y * mw + x] = y > (line ? line[x] : mh * 0.62) ? 1 : 2; this.hand = this.blind = true; this.found(); this.say(text); setTimeout(() => this.say(''), 6000); }
 
   found() {
     this.wait(''); const { mw, mh, cls } = this, n = mw * mh, f = new Float32Array(n), w = new Float32Array(n); if (!this.hand) this.say('');
